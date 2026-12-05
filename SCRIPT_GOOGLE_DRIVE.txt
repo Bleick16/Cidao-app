@@ -1,0 +1,16 @@
+function doPost(e){
+  var b=JSON.parse(e.postData.contents);
+  var fs=DriveApp.getFoldersByName(b.folderName||'Lava_Rapido_Cidao_Backups');
+  var f=fs.hasNext()?fs.next():DriveApp.createFolder(b.folderName||'Lava_Rapido_Cidao_Backups');
+  var fl=f.getFilesByName(b.fileName||'cidao_backup.json');
+  if(fl.hasNext())fl.next().setContent(b.payload);
+  else f.createFile(b.fileName||'cidao_backup.json',b.payload,MimeType.PLAIN_TEXT);
+  return ContentService.createTextOutput(JSON.stringify({ok:true})).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet(e){
+  var fs=DriveApp.getFoldersByName('Lava_Rapido_Cidao_Backups');
+  if(!fs.hasNext())return ContentService.createTextOutput(JSON.stringify({ok:false})).setMimeType(ContentService.MimeType.JSON);
+  var fl=fs.next().getFilesByName('cidao_backup.json');
+  if(!fl.hasNext())return ContentService.createTextOutput(JSON.stringify({ok:false})).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({ok:true,backup:JSON.parse(fl.next().getBlob().getDataAsString())})).setMimeType(ContentService.MimeType.JSON);
+}

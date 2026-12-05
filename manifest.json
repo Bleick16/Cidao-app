@@ -1,10 +1,11 @@
 {
-  "id": "./?v=100",
-  "name": "Lava rápido Cidao",
+  "id": "./",
+  "name": "Lava Rápido Cidão",
   "short_name": "Cidão Lava",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "prefer_related_applications": false,
   "background_color": "#071a33",
   "theme_color": "#0f172a",
   "icons": [
@@ -12,13 +13,13 @@
       "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
