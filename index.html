@@ -333,7 +333,7 @@ body.light-theme .dup-alert{color:#b91c1c}
       </div>
     </div>
     <div style="margin-bottom:10px;"><label>Cor do Veículo / Tapete</label><div id="osColorChips" class="chip-row"></div><input type="text" id="osColorInput" placeholder="Ou digite outra cor" style="margin-top:6px;" oninput="renderOSColorChips()"></div>
-    <div style="margin-bottom:10px;"><label>Serviços Adicionais</label><div id="osExtrasChips" class="chip-row"></div></div>
+    <div id="osExtrasBlock" style="margin-bottom:10px;"><label>Serviços Adicionais</label><div id="osExtrasChips" class="chip-row"></div></div>
     <div class="card" style="background:var(--card2);padding:10px;margin-bottom:10px;">
       <label>🛒 Bebidas / Produtos</label>
       <div style="display:flex;gap:6px;"><select id="osProductSelect"></select><input type="number" id="osProductQty" value="1" min="1" style="max-width:72px;"><button type="button" class="btn btn-sm" onclick="addProductToOS()">+ Add</button></div>
@@ -452,6 +452,56 @@ body.light-theme .dup-alert{color:#b91c1c}
   </div>
 </div>
 
+<div id="addClientItemModal" class="modal-backdrop hidden" style="z-index:90;">
+  <div class="modal">
+    <div class="modal-head"><h2 id="aciModalTitle" style="margin:0;">+ Adicionar ao Cadastro</h2><button type="button" class="btn btn-ghost btn-sm" onclick="closeAddClientItem()">✕</button></div>
+    <input type="hidden" id="aciClientId">
+    <input type="hidden" id="aciType">
+    <div id="aciCarBlock" class="hidden">
+      <div class="grid-3" style="margin-bottom:10px;">
+        <div style="grid-column:span 2;"><label>Modelo - Marca</label><input type="text" id="aciCarModel" placeholder="Ex: Onix - Chevrolet" oninput="debouncedAciCar()"><div id="aciCarDropdown" class="dropdown-list hidden"></div></div>
+        <div><label>Tamanho</label><select id="aciCarSize"><option value="Pequeno">Pequeno</option><option value="Médio" selected>Médio</option><option value="Grande">Grande</option></select></div>
+      </div>
+      <div style="margin-bottom:10px;"><label>Placa</label><input type="text" id="aciCarPlate" placeholder="ABC-1D23" style="text-transform:uppercase;"></div>
+    </div>
+    <div id="aciRugBlock" class="hidden">
+      <div style="margin-bottom:8px;"><label>Identificação / Local do Tapete (opcional)</label><input type="text" id="aciRugLabel" placeholder="Ex: Tapete da Sala, Quarto..."></div>
+      <div class="card" style="background:var(--card2);padding:10px;margin-bottom:10px;">
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div><label>Material</label><select id="aciRugMaterial"><option value="comum">Comum</option><option value="felpudo">Felpudo</option><option value="persa">Persa</option><option value="sisal">Sisal</option><option value="comercial">Comercial</option></select></div>
+          <div><label>Qtd Tapetes</label><div style="display:flex;gap:6px;"><button type="button" class="btn btn-ghost btn-sm" onclick="stepAciRug(-1)">−</button><input type="number" id="aciRugCount" value="1" min="1" style="text-align:center;"><button type="button" class="btn btn-ghost btn-sm" onclick="stepAciRug(1)">+</button></div></div>
+        </div>
+        <div class="grid-3">
+          <div><label>Largura (m)</label><input type="text" id="aciRugWidth" placeholder="2,0" oninput="calcAciRugDims()"></div>
+          <div><label>Comp. (m)</label><input type="text" id="aciRugLength" placeholder="3,0" oninput="calcAciRugDims()"></div>
+          <div><label>Área (m²)</label><input type="text" id="aciRugArea" value="1"></div>
+        </div>
+      </div>
+      <div class="card" style="background:var(--card2);padding:10px;margin-bottom:10px;">
+        <label>📸 Fotos deste Tapete</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+          <input type="text" id="aciPhotoCaption" placeholder="Legenda (ex: Tapete sala)" style="flex:1;min-width:140px;">
+          <button type="button" class="btn btn-sm" onclick="triggerPhotoCapture('aci',true)">📷 Câmera</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="triggerPhotoCapture('aci',false)">🖼️ Galeria</button>
+        </div>
+        <div id="aciPhotosPreview" class="photo-grid"></div>
+      </div>
+    </div>
+    <div style="margin-bottom:12px;"><label>Cor</label><div id="aciColorChips" class="chip-row"></div><input type="text" id="aciColor" placeholder="Ou digite outra cor" style="margin-top:6px;" oninput="renderAciColorChips()"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" class="btn btn-ghost" onclick="closeAddClientItem()">Cancelar</button>
+      <button type="button" class="btn btn-success" onclick="saveAddClientItem()">💾 Salvar no Cadastro</button>
+    </div>
+  </div>
+</div>
+
+<div id="fullPhotoModal" class="modal-backdrop hidden" style="z-index:100;" onclick="if(event.target.id==='fullPhotoModal')closeFullPhoto()">
+  <div class="modal" style="max-width:720px;text-align:center;">
+    <div class="modal-head"><h3 id="fullPhotoTitle" style="margin:0;">📸 Foto</h3><button type="button" class="btn btn-ghost btn-sm" onclick="closeFullPhoto()">✕</button></div>
+    <img id="fullPhotoImg" src="" style="max-width:100%;max-height:75vh;border-radius:10px;object-fit:contain;background:#000;">
+  </div>
+</div>
+
 <div id="installGuideModal" class="modal-backdrop hidden">
   <div class="modal">
     <div class="modal-head"><h2 style="margin:0;">📲 Instalar App no Celular</h2><button type="button" class="btn btn-ghost btn-sm" onclick="closeInstallGuide()">✕</button></div>
@@ -500,6 +550,24 @@ function num(v,d=0){const n=parseFloat(String(v||"").replace(",","."));return is
 function posNum(v,d=0){return Math.max(0,num(v,d))}
 function brl(v){return"R$ "+posNum(v,0).toFixed(2).replace(".",",")}
 function todayISO(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
+function fmtDateBR(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||""));return m?(m[3]+"/"+m[2]+"/"+m[1]):(iso||"-")}
+function rugKey(r){const wn=String(r.width||"").trim(),ln=String(r.length||"").trim();return[norm(r.material||"comum").trim(),String(posNum(r.area,1)),wn?String(posNum(wn,0)):"",ln?String(posNum(ln,0)):"",norm(r.color||"").trim()].join("|")}
+function upsertClientRug(c,r){
+  c.rugs=Array.isArray(c.rugs)?c.rugs:[];
+  const k=rugKey(r);
+  let ex=c.rugs.find(x=>rugKey(x)===k);
+  const phIds=new Set((ex&&ex.photos||[]).map(p=>p.id));
+  const mergedPhotos=[...(ex&&ex.photos||[])];
+  (r.photos||[]).forEach(p=>{if(p&&p.id&&!phIds.has(p.id))mergedPhotos.push({...p})});
+  if(ex){
+    ex.count=Math.max(1,parseInt(r.count,10)||ex.count||1);
+    if(r.label)ex.label=r.label;
+    if(r.price>0)ex.price=r.price;
+    ex.photos=mergedPhotos;
+  }else{
+    c.rugs.push({id:uid("rug"),label:r.label||"",material:r.material||"comum",count:Math.max(1,parseInt(r.count,10)||1),width:r.width||"",length:r.length||"",area:posNum(r.area,1),color:r.color||"",price:posNum(r.price,0),photos:mergedPhotos});
+  }
+}
 function toast(m){const e=document.getElementById("toast");e.textContent=m;e.classList.remove("hidden");clearTimeout(window._tt);window._tt=setTimeout(()=>e.classList.add("hidden"),2800)}
 function copyTextSafe(txt,okMsg){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast(okMsg)).catch(()=>fallbackCopy(txt,okMsg))}else fallbackCopy(txt,okMsg)}
 function fallbackCopy(txt,okMsg){try{const ta=document.createElement("textarea");ta.value=txt;ta.style.cssText="position:fixed;left:-9999px;";document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();toast(okMsg)}catch(e){toast("Copie manualmente o texto.")}}
@@ -529,11 +597,11 @@ function compressImg(file){
     const im=new Image();
     im.onload=()=>{
       try{
-        let w=im.width,h=im.height,mx=1024;
+        let w=im.width,h=im.height,mx=960;
         if(w>mx||h>mx){if(w>h){h=Math.round(h*mx/w);w=mx}else{w=Math.round(w*mx/h);h=mx}}
         const c=document.createElement("canvas");c.width=w;c.height=h;
         c.getContext("2d").drawImage(im,0,0,w,h);
-        res(c.toDataURL("image/jpeg",0.78));
+        res(c.toDataURL("image/jpeg",0.74));
       }catch(e){fallback()}
       finally{URL.revokeObjectURL(objUrl)}
     };
@@ -561,15 +629,50 @@ async function putPhotosBatch(entries){
     tx.onerror=()=>rej(tx.error);
   });
 }
+let _legacyPhotoDbs=null;
+async function findLegacyPhoto(id){
+  try{
+    if(_legacyPhotoDbs===null){
+      _legacyPhotoDbs=[];
+      if(indexedDB.databases){
+        const dbs=await indexedDB.databases();
+        _legacyPhotoDbs=dbs.map(d=>d.name).filter(n=>n&&n!==PHOTO_DB&&n.startsWith("cidao_photos"));
+      }else{
+        for(let k=99;k>=80;k--)_legacyPhotoDbs.push("cidao_photos_db_v"+k);
+        _legacyPhotoDbs.push("cidao_photos_db");
+      }
+    }
+    for(const name of _legacyPhotoDbs){
+      const url=await new Promise(res=>{
+        const r=indexedDB.open(name);
+        r.onupgradeneeded=()=>{r.transaction.abort();res(null)};
+        r.onsuccess=()=>{
+          const db=r.result;
+          if(!db.objectStoreNames.contains("photos")){db.close();res(null);return}
+          const tx=db.transaction("photos","readonly");
+          const g=tx.objectStore("photos").get(id);
+          g.onsuccess=()=>{const v=g.result?g.result.dataUrl:null;db.close();res(v)};
+          g.onerror=()=>{db.close();res(null)};
+        };
+        r.onerror=()=>res(null);
+      });
+      if(url){await putPhoto(id,url).catch(()=>{});return url}
+    }
+  }catch(e){}
+  return null;
+}
 async function getPhoto(id){
+  if(!id)return null;
   try{
     const db=await openPhotoDB();
-    return await new Promise(res=>{
+    const url=await new Promise(res=>{
       const tx=db.transaction("photos","readonly");
       const r=tx.objectStore("photos").get(id);
       r.onsuccess=()=>res(r.result?r.result.dataUrl:null);
       r.onerror=()=>res(null);
     });
+    if(url)return url;
+    return await findLegacyPhoto(id);
   }catch(e){return null}
 }
 async function delPhoto(id){
@@ -584,7 +687,7 @@ async function delPhoto(id){
   }catch(e){}
 }
 function isPhotoReferenced(id){
-  return state.orders.some(o=>(o.photos||[]).some(p=>p.id===id))||state.clients.some(c=>(c.photos||[]).some(p=>p.id===id));
+  return state.orders.some(o=>(o.photos||[]).some(p=>p.id===id))||state.clients.some(c=>(c.photos||[]).some(p=>p.id===id)||(c.rugs||[]).some(r=>(r.photos||[]).some(p=>p.id===id)));
 }
 async function safeDelPhoto(id){if(!id||isPhotoReferenced(id))return;await delPhoto(id)}
 async function pruneOrphanPhotos(){
@@ -653,7 +756,7 @@ let gdriveCfg=(()=>{
   catch(e){return{auto:true,url:"",lastSync:null,pending:false}}
 })();
 
-let session=null,curType="car",curCliType="car",curExtras=[],curProds=[],curQS=[],curOSPhotos=[],curCliPhotos=[],unsavedPhotoIds=[],photoTarget="os",galleryCtx=null;
+let session=null,curType="car",curCliType="car",curExtras=[],curProds=[],curQS=[],curOSPhotos=[],curCliPhotos=[],curAciPhotos=[],unsavedPhotoIds=[],photoTarget="os",galleryCtx=null;
 let _savingOS=false,_savingQS=false,_savingCli=false,_deletingItem=false,_printingOS=false,_uploadingPhoto=false;
 let osLimit=30,cliLimit=30,_carIdx=null,_carMap=null,_driveTimer=null,_driveBusy=false;
 let _activeTab="tabOS",_dirtyTabs=new Set(["tabOS","tabClients","tabCash","tabEmployees","tabPrices"]);
@@ -721,11 +824,13 @@ function scheduleDriveBackup(){
 async function buildFullBackup(){
   const allIds=new Set();
   state.orders.forEach(o=>(o.photos||[]).forEach(p=>allIds.add(p.id)));
-  state.clients.forEach(c=>(c.photos||[]).forEach(p=>allIds.add(p.id)));
+  state.clients.forEach(c=>{(c.photos||[]).forEach(p=>allIds.add(p.id));(c.rugs||[]).forEach(r=>(r.photos||[]).forEach(p=>allIds.add(p.id)))});
   const ids=[...allIds];
   const urls=await Promise.all(ids.map(id=>getPhoto(id)));
   const photos={};
   ids.forEach((id,i)=>{if(urls[i])photos[id]=urls[i]});
+  state.orders.forEach(o=>(o.photos||[]).forEach(p=>{if(!photos[p.id]&&p.dataUrl)photos[p.id]=p.dataUrl}));
+  state.clients.forEach(c=>{(c.photos||[]).forEach(p=>{if(!photos[p.id]&&p.dataUrl)photos[p.id]=p.dataUrl});(c.rugs||[]).forEach(r=>(r.photos||[]).forEach(p=>{if(!photos[p.id]&&p.dataUrl)photos[p.id]=p.dataUrl}))});
   return JSON.stringify({app:"Lava Rápido Cidão",v:100,rev:state.rev||Date.now(),exportedAt:new Date().toISOString(),state,photos});
 }
 async function applyCloudBackup(parsed){
@@ -848,7 +953,7 @@ function loginManager(){
   if(p!==String(state.managerPin)){toast("❌ PIN incorreto (padrão: 1234).");return}
   session={role:"manager",name:"Gerente",username:"admin"};persistSession();enterApp();
 }
-function clearSearchTimers(){clearTimeout(_cST);clearTimeout(_mST);clearTimeout(_ccModT);clearTimeout(_clT);clearTimeout(_osT);clearTimeout(_ccT)}
+function clearSearchTimers(){clearTimeout(_cST);clearTimeout(_mST);clearTimeout(_ccModT);clearTimeout(_clT);clearTimeout(_osT);clearTimeout(_ccT);clearTimeout(_aciCarT)}
 function logout(){
   clearSearchTimers();
   if(isDriveReady()&&gdriveCfg.pending){clearTimeout(_driveTimer);syncGoogleDrive(true)}
@@ -1026,19 +1131,29 @@ async function handlePhotoFiles(ev){
   _uploadingPhoto=true;
   try{
     toast("⏳ Processando foto...");
+    let savedAny=false;
     for(const f of files){
       const url=await compressImg(f);
-      const id="ph_"+Date.now()+"_"+Math.random().toString(36).slice(2,6);
-      await putPhoto(id,url);
+      if(!url||!String(url).startsWith("data:image/")){toast("⚠️ Não foi possível ler uma das imagens.");continue}
+      const id=uid("ph");
+      let storedInIdb=false;
+      try{
+        await putPhoto(id,url);
+        const chk=await getPhoto(id);
+        if(chk)storedInIdb=true;
+      }catch(e){}
+      savedAny=true;
       let cap="";
       if(photoTarget==="os")cap=(document.getElementById("osPhotoCaption").value||"").trim();
       else if(photoTarget==="client")cap=(document.getElementById("cliPhotoCaption").value||"").trim();
-      const item={id,caption:cap,date:todayISO()};
+      else if(photoTarget==="aci")cap=(document.getElementById("aciPhotoCaption").value||"").trim();
+      const item=storedInIdb?{id,caption:cap,date:todayISO()}:{id,caption:cap,date:todayISO(),dataUrl:url};
       if(photoTarget==="os"){unsavedPhotoIds.push(id);curOSPhotos.push(item);await renderPhotoGrid("osPhotosPreview",curOSPhotos,"os")}
       else if(photoTarget==="client"){unsavedPhotoIds.push(id);curCliPhotos.push(item);await renderPhotoGrid("cliPhotosPreview",curCliPhotos,"client")}
+      else if(photoTarget==="aci"){unsavedPhotoIds.push(id);curAciPhotos.push(item);await renderPhotoGrid("aciPhotosPreview",curAciPhotos,"aci")}
       else if(photoTarget==="viewer"&&galleryCtx){galleryCtx.photos.push(item);save();await renderPhotoViewer();renderAll()}
     }
-    toast("📸 Foto salva!");
+    if(savedAny)toast("📸 Foto salva!");
   }finally{_uploadingPhoto=false;ev.target.value=""}
 }
 async function cleanupUnsavedPhotos(){
@@ -1048,21 +1163,23 @@ async function cleanupUnsavedPhotos(){
 }
 async function renderPhotoGrid(containerId,list,ctxName){
   const box=document.getElementById(containerId);if(!box)return;
-  const urls=await Promise.all(list.map(p=>getPhoto(p.id)));
+  const urls=await Promise.all(list.map(async p=>(await getPhoto(p.id))||p.dataUrl||p.url||null));
   const fg=document.createDocumentFragment();
   for(let i=0;i<list.length;i++){
     const p=list[i],url=urls[i],d=document.createElement("div");
     d.className="photo-thumb";
     if(url){
-      const im=document.createElement("img");im.src=url;d.appendChild(im);
+      const im=document.createElement("img");im.src=url;im.style.cursor="pointer";
+      im.onclick=()=>openFullPhoto(url,p.caption||"Foto");
+      d.appendChild(im);
       if(p.caption){const cap=document.createElement("div");cap.className="photo-cap";cap.textContent=p.caption;d.appendChild(cap)}
       if(ctxName!=="readonly"){
         const btn=document.createElement("button");btn.type="button";btn.className="photo-del";btn.textContent="✕";
-        btn.onclick=()=>removePhotoItem(ctxName,i);d.appendChild(btn);
+        btn.onclick=ev=>{ev.stopPropagation();removePhotoItem(ctxName,i)};d.appendChild(btn);
       }
     }else{
       d.style.cssText="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10px;text-align:center;padding:4px;background:var(--card);";
-      d.textContent=p.caption||"Foto indisponível";
+      d.textContent=p.caption?p.caption+" (indisponível)":"Foto indisponível";
     }
     fg.appendChild(d);
   }
@@ -1077,6 +1194,10 @@ async function removePhotoItem(ctxName,idx){
     const p=curCliPhotos.splice(idx,1)[0];
     if(p){unsavedPhotoIds=unsavedPhotoIds.filter(x=>x!==p.id);await safeDelPhoto(p.id)}
     await renderPhotoGrid("cliPhotosPreview",curCliPhotos,"client");
+  }else if(ctxName==="aci"){
+    const p=curAciPhotos.splice(idx,1)[0];
+    if(p){unsavedPhotoIds=unsavedPhotoIds.filter(x=>x!==p.id);await safeDelPhoto(p.id)}
+    await renderPhotoGrid("aciPhotosPreview",curAciPhotos,"aci");
   }else if(ctxName==="viewer"&&galleryCtx){
     if(!isAdmin()){toast("Apenas o Gerente exclui fotos já salvas.");return}
     const p=galleryCtx.photos.splice(idx,1)[0];
@@ -1092,6 +1213,8 @@ function openPhotoViewer(type,id){
 }
 async function renderPhotoViewer(){if(!galleryCtx)return;await renderPhotoGrid("pvGrid",galleryCtx.photos,"viewer")}
 function closePhotoViewer(){document.getElementById("photoViewerModal").classList.add("hidden");galleryCtx=null}
+function openFullPhoto(url,title){document.getElementById("fullPhotoImg").src=url;document.getElementById("fullPhotoTitle").textContent="📸 "+(title||"Foto");document.getElementById("fullPhotoModal").classList.remove("hidden")}
+function closeFullPhoto(){document.getElementById("fullPhotoModal").classList.add("hidden");document.getElementById("fullPhotoImg").src=""}
 
 function findCarInfo(m,selectedSize){
   const c=norm(m).trim();
@@ -1175,6 +1298,8 @@ function setOSType(t,skip=false){
   document.getElementById("btnTypeRug").classList.toggle("btn-ghost",t!=="rug");
   document.getElementById("osCarBlock").classList.toggle("hidden",t!=="car");
   document.getElementById("osRugBlock").classList.toggle("hidden",t!=="rug");
+  document.getElementById("osExtrasBlock").classList.toggle("hidden",t!=="car");
+  if(t!=="car"&&curExtras.length){curExtras=[];renderOSExtrasChips()}
   if(!skip)recalcOS();
 }
 function stepRug(d){const e=document.getElementById("osRugCount");e.value=Math.max(1,(parseInt(e.value,10)||1)+d);recalcOS()}
@@ -1222,6 +1347,20 @@ function recalcOS(){
   document.getElementById("osTotalPrice").value=(b+ex+pr).toFixed(2);
 }
 
+function selectRugForOS(c,r){
+  selectClientForOS(c);
+  setOSType("rug",true);
+  if(r){
+    document.getElementById("osRugMaterial").value=r.material||"comum";
+    document.getElementById("osRugCount").value=Math.max(1,parseInt(r.count,10)||1);
+    document.getElementById("osRugWidth").value=r.width||"";
+    document.getElementById("osRugLength").value=r.length||"";
+    document.getElementById("osRugArea").value=r.area||1;
+    document.getElementById("osColorInput").value=r.color||"";
+    if(r.label)document.getElementById("osNotes").value=r.label;
+    renderOSColorChips();recalcOS();
+  }
+}
 function selectClientForOS(c,searchQuery=""){
   document.getElementById("osClientName").value=c.name;
   document.getElementById("osClientPhone").value=c.phone||"";
@@ -1298,6 +1437,7 @@ function reconcileStock(oldIt,newIt){
   Object.entries(dl).forEach(([pid,df])=>{const p=state.products.find(x=>x.id===pid);if(p&&p.stock!==null)p.stock=Math.max(0,p.stock+df)});
 }
 function saveOS(){
+  if(_uploadingPhoto){toast("⏳ Aguarde a foto terminar de carregar...");return}
   if(_savingOS)return;_savingOS=true;
   try{
     const eid=document.getElementById("editOSId").value,
@@ -1325,9 +1465,10 @@ function saveOS(){
     if(cn!=="Cliente Balcão"){
       const phD=normPhone(cp),nLow=norm(cn).trim();
       let c=linkedClientId?state.clients.find(x=>x.id===linkedClientId):null;
-      if(!c)c=state.clients.find(x=>(pl&&normPlate(x.plate)===normPlate(pl))||(phD&&norm(x.name).trim()===nLow&&normPhone(x.phone)===phD)||(!phD&&!pl&&!normPhone(x.phone)&&!normPlate(x.plate)&&norm(x.name).trim()===nLow));
+      if(!c)c=state.clients.find(x=>(pl&&normPlate(x.plate)===normPlate(pl))||(phD&&norm(x.name).trim()===nLow&&normPhone(x.phone)===phD)||(!phD&&!pl&&norm(x.name).trim()===nLow));
       if(!c){
-        c={id:uid("cli"),name:cn,phone:cp,cpf:"",serviceType:curType,carModel:cm,carSize:csz,plate:pl,carPrice:curType==="car"?tp:0,rugMaterial:rm,rugCount:rc,rugWidth:rw,rugLength:rl,rugArea:ra,rugPrice:curType==="rug"?tp:0,color:col,vehicles:curType==="car"&&(cm||pl)?[{model:cm,size:csz,plate:pl,color:col}]:[],photos:[]};
+        c={id:uid("cli"),name:cn,phone:cp,cpf:"",serviceType:curType,carModel:cm,carSize:csz,plate:pl,carPrice:curType==="car"?tp:0,rugMaterial:rm,rugCount:rc,rugWidth:rw,rugLength:rl,rugArea:ra,rugPrice:curType==="rug"?tp:0,color:col,vehicles:curType==="car"&&(cm||pl)?[{model:cm,size:csz,plate:pl,color:col}]:[],rugs:[],photos:[]};
+        if(curType==="rug")upsertClientRug(c,{label:nt,material:rm,count:rc,width:rw,length:rl,area:ra,color:col,price:tp,photos:curOSPhotos});
         state.clients.unshift(c);
       }else{
         if(cp&&!c.phone)c.phone=cp;
@@ -1340,7 +1481,10 @@ function saveOS(){
             if(ev){if(cm&&!ev.model)ev.model=cm;if(csz)ev.size=csz;if(col)ev.color=col}
             else c.vehicles.push({model:cm,size:csz,plate:pl,color:col});
           }
-        }else{c.rugMaterial=rm;c.rugCount=rc;c.rugArea=ra;if(rw)c.rugWidth=rw;if(rl)c.rugLength=rl}
+        }else{
+          c.rugMaterial=rm;c.rugCount=rc;c.rugArea=ra;if(rw)c.rugWidth=rw;if(rl)c.rugLength=rl;
+          upsertClientRug(c,{label:nt,material:rm,count:rc,width:rw,length:rl,area:ra,color:col,price:tp,photos:curOSPhotos});
+        }
         if(col)c.color=col;
       }
       linkedClientId=c.id;
@@ -1558,7 +1702,7 @@ let _clT=null;
 function debouncedClients(){clearTimeout(_clT);_clT=setTimeout(()=>{if(!(document.getElementById("clientSearchInput").value||"").trim())cliLimit=30;renderClientsList()},120)}
 function renderClientsList(){
   const q=normPlate(document.getElementById("clientSearchInput").value||"").trim(),yr=todayISO().slice(0,4);
-  const l=state.clients.filter(c=>!q||normPlate(c.name+" "+(c.phone||"")+" "+(c.cpf||"")+" "+(c.plate||"")+" "+(c.carModel||"")+" "+(c.color||"")+" "+((c.vehicles||[]).map(v=>v.model+" "+v.plate+" "+(v.color||"")).join(" "))).includes(q));
+  const l=state.clients.filter(c=>!q||normPlate(c.name+" "+(c.phone||"")+" "+(c.cpf||"")+" "+(c.plate||"")+" "+(c.carModel||"")+" "+(c.color||"")+" "+(c.rugMaterial||"")+" "+((c.vehicles||[]).map(v=>v.model+" "+v.plate+" "+(v.color||"")).join(" "))+" "+((c.rugs||[]).map(r=>r.material+" "+(r.color||"")+" "+(r.label||"")).join(" "))).includes(q));
   const box=document.getElementById("clientListContainer");
   if(!l.length){box.innerHTML='<div class="card">Nenhum cliente encontrado.</div>';return}
 
@@ -1640,12 +1784,13 @@ async function deleteCurrentClient(){
     const id=document.getElementById("editClientId").value;
     const c=state.clients.find(x=>x.id===id);
     state.clients=state.clients.filter(x=>x.id!==id);unsavedPhotoIds=[];save();
-    if(c)for(const p of(c.photos||[]))await safeDelPhoto(p.id);
+    if(c){for(const p of(c.photos||[]))await safeDelPhoto(p.id);for(const r of(c.rugs||[]))for(const p of(r.photos||[]))await safeDelPhoto(p.id)}
     document.getElementById("clientModal").classList.add("hidden");
     renderClientsList();toast("Cliente excluído");
   }finally{_deletingItem=false}
 }
 function saveClientModal(){
+  if(_uploadingPhoto){toast("⏳ Aguarde a foto terminar de carregar...");return}
   if(_savingCli)return;_savingCli=true;
   try{
     const id=document.getElementById("editClientId").value,name=document.getElementById("cliName").value.trim(),phone=document.getElementById("cliPhone").value.trim(),cpf=document.getElementById("cliCpf").value.trim();
@@ -1656,7 +1801,8 @@ function saveClientModal(){
     const cm=document.getElementById("cliCarModel").value.trim(),csz=document.getElementById("cliCarSize").value||"Médio",pl=document.getElementById("cliPlate").value.trim().toUpperCase(),col=document.getElementById("cliColor").value.trim(),cPrice=posNum(document.getElementById("cliCarPrice").value,0),rMat=document.getElementById("cliRugMaterial").value,rCnt=Math.max(1,parseInt(document.getElementById("cliRugCount").value,10)||1),rW=document.getElementById("cliRugWidth").value.trim(),rL=document.getElementById("cliRugLength").value.trim(),rArea=Math.max(0.1,num(document.getElementById("cliRugArea").value,1)),rPrice=posNum(document.getElementById("cliRugPrice").value,0);
     const vehicles=ex&&Array.isArray(ex.vehicles)?[...ex.vehicles]:[];
     if(curCliType==="car"&&(cm||pl)&&!vehicles.some(v=>normPlate(v.plate)===normPlate(pl)&&norm(v.model)===norm(cm)))vehicles.push({model:cm,size:csz,plate:pl,color:col});
-    const obj={id:id||uid("cli"),name,phone,cpf,serviceType:curCliType,carModel:cm,carSize:csz,plate:pl,carPrice:cPrice,rugMaterial:rMat,rugCount:rCnt,rugWidth:rW,rugLength:rL,rugArea:rArea,rugPrice:rPrice,color:col,vehicles,photos:JSON.parse(JSON.stringify(curCliPhotos))};
+    const obj={id:id||uid("cli"),name,phone,cpf,serviceType:curCliType,carModel:cm,carSize:csz,plate:pl,carPrice:cPrice,rugMaterial:rMat,rugCount:rCnt,rugWidth:rW,rugLength:rL,rugArea:rArea,rugPrice:rPrice,color:col,vehicles,rugs:ex&&Array.isArray(ex.rugs)?JSON.parse(JSON.stringify(ex.rugs)):[],photos:JSON.parse(JSON.stringify(curCliPhotos))};
+    if(curCliType==="rug")upsertClientRug(obj,{material:rMat,count:rCnt,width:rW,length:rL,area:rArea,color:col,price:rPrice,photos:curCliPhotos});
     if(id)state.clients[state.clients.findIndex(x=>x.id===id)]=obj;else state.clients.unshift(obj);
     unsavedPhotoIds=[];save();document.getElementById("clientModal").classList.add("hidden");renderClientsList();toast("✅ Cliente salvo!");
   }finally{_savingCli=false}
@@ -1672,53 +1818,173 @@ async function openClientProfile(id){
   ords.filter(o=>o.serviceType==="car").forEach(o=>addCar(o.carModel,o.carSize,o.carPlate,o.color));
 
   const rugOrds=ords.filter(o=>o.serviceType==="rug");
-  const osRugsCount=rugOrds.reduce((s,o)=>s+Math.max(1,parseInt(o.rugCount,10)||1),0);
-  const cadRugsCount=c.serviceType==="rug"?Math.max(1,parseInt(c.rugCount,10)||1):0;
-  const totalRugsCount=osRugsCount+(c.serviceType==="rug"&&!rugOrds.length?cadRugsCount:0);
-  const cadAreaVal=(c.serviceType==="rug"&&!rugOrds.length)?posNum(c.rugArea,0):0;
-  const totalRugM2=cadAreaVal+rugOrds.reduce((s,o)=>s+calcRugTotalM2(o),0);
+  const rugCatalogMap=new Map();
+  const addCatalogRug=(r,ord)=>{
+    const k=rugKey(r);
+    if(!rugCatalogMap.has(k)){
+      rugCatalogMap.set(k,{...r,photos:[...(r.photos||[])],washes:[]});
+    }else{
+      const cur=rugCatalogMap.get(k);
+      const pids=new Set(cur.photos.map(p=>p.id));
+      (r.photos||[]).forEach(p=>{if(p&&p.id&&!pids.has(p.id))cur.photos.push({...p})});
+      if(r.label&&!cur.label)cur.label=r.label;
+    }
+    if(ord){
+      const cur=rugCatalogMap.get(k);
+      cur.washes.push({date:ord.date,status:ord.status,total:ord.totalPrice});
+    }
+  };
+  (c.rugs||[]).forEach(r=>addCatalogRug(r,null));
+  if(c.serviceType==="rug"&&!(c.rugs||[]).length){
+    addCatalogRug({material:c.rugMaterial||"comum",count:c.rugCount||1,width:c.rugWidth||"",length:c.rugLength||"",area:c.rugArea||1,color:c.color||"",price:c.rugPrice||0,photos:c.photos||[]},null);
+  }
+  rugOrds.forEach(o=>{
+    addCatalogRug({label:o.notes||"",material:o.rugMaterial||"comum",count:o.rugCount||1,width:o.rugWidth||"",length:o.rugLength||"",area:o.rugArea||1,color:o.color||"",price:o.totalPrice||0,photos:o.photos||[]},o);
+  });
+  const rugCatalog=[...rugCatalogMap.values()];
+  const totalRugsCount=rugCatalog.reduce((s,r)=>s+Math.max(1,parseInt(r.count,10)||1),0);
+  const totalRugM2=rugCatalog.reduce((s,r)=>s+(posNum(r.area,1)*Math.max(1,parseInt(r.count,10)||1)),0);
 
   document.getElementById("profModalTitle").textContent="👤 Perfil — "+c.name;
-  let html='<div class="grid-3" style="margin-bottom:12px;"><div class="stat-card"><div class="val">'+yrOrds.length+'</div><div class="lbl">Lavagens em '+yr+'</div></div><div class="stat-card"><div class="val" style="color:#3b82f6;">'+carMap.size+'</div><div class="lbl">Veículos</div></div><div class="stat-card"><div class="val" style="color:#8b5cf6;">'+totalRugsCount+'</div><div class="lbl">Tapetes Lavados</div></div></div>';
+  let html='<div class="grid-3" style="margin-bottom:12px;"><div class="stat-card"><div class="val">'+yrOrds.length+'</div><div class="lbl">Lavagens em '+yr+'</div></div><div class="stat-card"><div class="val" style="color:#3b82f6;">'+carMap.size+'</div><div class="lbl">Veículos</div></div><div class="stat-card"><div class="val" style="color:#8b5cf6;">'+totalRugsCount+'</div><div class="lbl">Tapetes ('+rugCatalog.length+' tipo'+(rugCatalog.length===1?"":"s")+')</div></div></div>';
   html+='<div class="card" style="padding:10px;margin-bottom:10px;"><div><b>📞 Telefone:</b> '+esc(c.phone||"Não informado")+' &nbsp;|&nbsp; <b>🪪 CPF:</b> '+esc(c.cpf||"Não informado")+'</div><div style="font-size:.82rem;color:#10b981;margin-top:4px;"><b>Total gasto em '+yr+':</b> '+brl(yrTotal)+' (Total geral: '+ords.length+' lavagem(ns))</div></div>';
-  html+='<div class="prof-section"><h4>🚗 Veículos do Cliente ('+carMap.size+')</h4>';
+  html+='<div class="prof-section"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><h4 style="margin:0;">🚗 Veículos do Cliente ('+carMap.size+')</h4><button type="button" class="btn btn-sm" id="profAddCarBtn">+ Carro</button></div>';
   if(carMap.size){carMap.forEach(v=>{html+='<div class="hist-row"><b>'+esc(v.model)+'</b> <span class="badge badge-sz">'+esc(v.size)+'</span> • Placa: <b>'+esc(v.plate)+'</b>'+(v.color?" • Cor: "+esc(v.color):"")+'</div>'})}
   else{html+='<div style="font-size:.82rem;color:var(--muted);">Nenhum veículo registrado.</div>'}
   html+='</div>';
-  html+='<div class="prof-section"><h4>🧶 Tapetes Trazidos para Lavar ('+totalRugsCount+' • '+totalRugM2.toFixed(2).replace(/\.00$/,"")+' m²)</h4>';
-  if(c.serviceType==="rug"){
-    const dimsTxt=(c.rugWidth&&c.rugLength)?(" ("+esc(c.rugWidth)+"m × "+esc(c.rugLength)+"m)"):"";
-    html+='<div class="hist-row"><b>Cadastro Inicial:</b> '+cadRugsCount+' tapete(s) • Material '+esc(c.rugMaterial||"comum")+' • <b>'+esc(c.rugArea||1)+' m²</b>'+dimsTxt+(c.color?" • Cor: "+esc(c.color):"")+' • Valor ref.: '+brl(c.rugPrice||0)+'<div id="profCadRugPhotos" class="photo-grid"></div></div>';
-  }
-  if(rugOrds.length){
-    rugOrds.forEach((o,idx)=>{
-      const m2=calcRugTotalM2(o),cnt=Math.max(1,parseInt(o.rugCount,10)||1),dims=(o.rugWidth&&o.rugLength)?(" ("+esc(o.rugWidth)+"m × "+esc(o.rugLength)+"m)"):"";
-      html+='<div class="hist-row"><b>📅 '+esc(o.date||"-")+'</b> — '+cnt+' tapete(s) ('+esc(o.rugMaterial||"comum")+') • <b>'+m2+' m²</b>'+dims+(o.rugCalcMode==="total_m2"?" [soma total]":"")+(o.color?" • Cor: "+esc(o.color):"")+' • <b>'+brl(o.totalPrice)+'</b><div id="profRugPhotos_'+idx+'" class="photo-grid"></div></div>';
+  html+='<div class="prof-section"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><h4 style="margin:0;">🧶 Tapetes do Cliente ('+totalRugsCount+' • '+totalRugM2.toFixed(2).replace(/\.00$/,"")+' m²)</h4><button type="button" class="btn btn-sm btn-purple" id="profAddRugBtn">+ Tapete</button></div>';
+  if(rugCatalog.length){
+    rugCatalog.forEach((r,idx)=>{
+      const cnt=Math.max(1,parseInt(r.count,10)||1),dims=(r.width&&r.length)?(" ("+esc(r.width)+"m × "+esc(r.length)+"m)"):"";
+      const washedCount=r.washes.length,lastWash=washedCount?r.washes[0].date:null;
+      const washBadge=washedCount?('<span class="badge badge-done">✅ Lavado '+washedCount+'x • Última: '+fmtDateBR(lastWash)+'</span>'):'<span class="badge badge-wait">🆕 Cadastrado (ainda não lavado)</span>';
+      html+='<div class="hist-row"><div><b>'+(r.label?esc(r.label)+" • ":"")+cnt+' tapete(s) • '+esc(r.material||"comum")+'</b> • <b>'+esc(r.area||1)+' m²</b>'+dims+(r.color?" • Cor: "+esc(r.color):"")+'</div><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">'+washBadge+'<button type="button" class="btn btn-sm btn-success prof-wash-rug" data-ridx="'+idx+'">🧼 Lavar Este Tapete</button></div><div id="profCatRugPhotos_'+idx+'" class="photo-grid"></div></div>';
     });
+  }else{
+    html+='<div style="font-size:.82rem;color:var(--muted);">Nenhum tapete registrado para este cliente.</div>';
   }
-  if(c.serviceType!=="rug"&&!rugOrds.length)html+='<div style="font-size:.82rem;color:var(--muted);">Nenhum tapete registrado para este cliente.</div>';
   html+='</div>';
-  html+='<div class="prof-section"><h4>📅 Datas de Lavagem ('+ords.length+')</h4>';
+  html+='<div class="prof-section"><h4>📅 Quando Lavaram — Histórico ('+ords.length+')</h4>';
   if(ords.length){
     ords.forEach(o=>{
-      const desc=o.serviceType==="rug"?("🧶 "+Math.max(1,parseInt(o.rugCount,10)||1)+" tapete(s) ("+calcRugTotalM2(o)+" m²)"):("🚗 "+(o.carModel||"Veículo")+(o.carPlate?" ["+o.carPlate+"]":""));
-      html+='<div class="hist-row" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span><b>'+esc(o.date||"-")+'</b> — '+esc(desc)+'</span><span><b>'+brl(o.totalPrice)+'</b> <span class="badge">'+esc(o.status)+'</span></span></div>';
+      const desc=o.serviceType==="rug"?("🧶 "+Math.max(1,parseInt(o.rugCount,10)||1)+" tapete(s) "+esc(o.rugMaterial||"comum")+" ("+calcRugTotalM2(o)+" m²)"+(o.notes?" — "+esc(o.notes):"")):("🚗 "+esc(o.carModel||"Veículo")+(o.carPlate?" ["+esc(o.carPlate)+"]":""));
+      html+='<div class="hist-row" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span><b>'+fmtDateBR(o.date)+'</b> — '+desc+'</span><span><b>'+brl(o.totalPrice)+'</b> <span class="badge">'+esc(o.status)+'</span></span></div>';
     });
   }else{html+='<div style="font-size:.82rem;color:var(--muted);">Nenhuma lavagem registrada ainda.</div>'}
   html+='</div>';
-  html+='<div style="display:flex;gap:8px;"><button type="button" class="btn" style="flex:1;" id="profEditBtn">✏️ Editar Cadastro</button><button type="button" class="btn btn-success" style="flex:1;" id="profNewOsBtn">+ Nova OS</button></div>';
+  html+='<div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-ghost" style="flex:1;" id="profPhotosBtn">📸 Fotos ('+((c.photos||[]).length)+')</button><button type="button" class="btn" style="flex:1;" id="profEditBtn">✏️ Editar</button><button type="button" class="btn btn-success" style="flex:1;" id="profNewOsBtn">+ Nova OS</button></div>';
 
   const bodyEl=document.getElementById("clientProfileBody");bodyEl.innerHTML=html;
+  bodyEl.querySelectorAll(".prof-wash-rug").forEach(btn=>{
+    btn.onclick=()=>{const r=rugCatalog[parseInt(btn.getAttribute("data-ridx"),10)];closeClientProfile();openOSModal();selectRugForOS(c,r)};
+  });
+  document.getElementById("profAddCarBtn").onclick=()=>openAddClientItem(c.id,"car");
+  document.getElementById("profAddRugBtn").onclick=()=>openAddClientItem(c.id,"rug");
+  document.getElementById("profPhotosBtn").onclick=()=>{closeClientProfile();openPhotoViewer("client",c.id)};
   document.getElementById("profEditBtn").onclick=()=>{closeClientProfile();openClientModal(c.id)};
   document.getElementById("profNewOsBtn").onclick=()=>{closeClientProfile();openOSModal();selectClientForOS(c)};
   document.getElementById("clientProfileModal").classList.remove("hidden");
 
   const photoLoads=[];
-  if(c.serviceType==="rug"&&(c.photos||[]).length)photoLoads.push(renderPhotoGrid("profCadRugPhotos",c.photos,"readonly"));
-  rugOrds.forEach((o,i)=>{if((o.photos||[]).length)photoLoads.push(renderPhotoGrid("profRugPhotos_"+i,o.photos,"readonly"))});
+  rugCatalog.forEach((r,i)=>{if((r.photos||[]).length)photoLoads.push(renderPhotoGrid("profCatRugPhotos_"+i,r.photos,"readonly"))});
   if(photoLoads.length)await Promise.all(photoLoads);
 }
 function closeClientProfile(){document.getElementById("clientProfileModal").classList.add("hidden")}
+
+function openAddClientItem(clientId,type){
+  unsavedPhotoIds=[];curAciPhotos=[];
+  document.getElementById("aciClientId").value=clientId;
+  document.getElementById("aciType").value=type;
+  document.getElementById("aciModalTitle").textContent=type==="car"?"🚗 Adicionar Carro ao Cadastro":"🧶 Adicionar Tapete ao Cadastro";
+  document.getElementById("aciCarBlock").classList.toggle("hidden",type!=="car");
+  document.getElementById("aciRugBlock").classList.toggle("hidden",type!=="rug");
+  document.getElementById("aciCarModel").value="";
+  document.getElementById("aciCarSize").value="Médio";
+  document.getElementById("aciCarPlate").value="";
+  document.getElementById("aciCarDropdown").classList.add("hidden");
+  document.getElementById("aciRugLabel").value="";
+  document.getElementById("aciRugMaterial").value="comum";
+  document.getElementById("aciRugCount").value=1;
+  document.getElementById("aciRugWidth").value="";
+  document.getElementById("aciRugLength").value="";
+  document.getElementById("aciRugArea").value="1";
+  document.getElementById("aciPhotoCaption").value="";
+  document.getElementById("aciColor").value="";
+  renderAciColorChips();
+  renderPhotoGrid("aciPhotosPreview",curAciPhotos,"aci");
+  document.getElementById("addClientItemModal").classList.remove("hidden");
+}
+async function closeAddClientItem(){await cleanupUnsavedPhotos();document.getElementById("addClientItemModal").classList.add("hidden")}
+function stepAciRug(d){const e=document.getElementById("aciRugCount");e.value=Math.max(1,(parseInt(e.value,10)||1)+d)}
+function calcAciRugDims(){
+  const w=num(document.getElementById("aciRugWidth").value,0),l=num(document.getElementById("aciRugLength").value,0);
+  if(w>0&&l>0)document.getElementById("aciRugArea").value=(w*l).toFixed(2).replace(/\.00$/,"");
+}
+function renderAciColorChips(){
+  const c=norm(document.getElementById("aciColor").value).trim();
+  document.getElementById("aciColorChips").innerHTML=COLOR_OPTIONS.map(x=>'<button type="button" class="chip '+(c===norm(x.name)?"active":"")+'" onclick="document.getElementById(\'aciColor\').value=\''+x.name+'\';renderAciColorChips()"><span class="color-dot" style="background:'+x.hex+'"></span>'+x.name+'</button>').join("");
+}
+let _aciCarT=null;
+function debouncedAciCar(){
+  const val=document.getElementById("aciCarModel").value;
+  if(!_carMap)buildCarIdx();
+  const f=_carMap.get(norm(val).trim());
+  if(f)document.getElementById("aciCarSize").value=f.sz;
+  clearTimeout(_aciCarT);
+  _aciCarT=setTimeout(()=>{
+    const q=norm(val).trim(),dd=document.getElementById("aciCarDropdown");
+    if(!q){dd.classList.add("hidden");return}
+    const m=_carIdx.filter(x=>x.low.includes(q)).slice(0,8);
+    if(!m.length){dd.classList.add("hidden");return}
+    dd.innerHTML="";
+    m.forEach(({m:mod,sz})=>{
+      const d=document.createElement("div");d.className="dropdown-item";
+      d.innerHTML='<span>'+esc(mod)+'</span><span class="badge badge-sz">'+esc(sz)+'</span>';
+      d.onclick=()=>{document.getElementById("aciCarModel").value=mod;document.getElementById("aciCarSize").value=sz;dd.classList.add("hidden")};
+      dd.appendChild(d);
+    });
+    dd.classList.remove("hidden");
+  },90);
+}
+function preserveLegacyClientItems(c){
+  c.vehicles=Array.isArray(c.vehicles)?c.vehicles:[];
+  c.rugs=Array.isArray(c.rugs)?c.rugs:[];
+  if(c.serviceType==="car"&&(c.carModel||c.plate)){
+    const nPl=normPlate(c.plate),nCm=norm(c.carModel).trim();
+    if(!c.vehicles.some(v=>normPlate(v.plate)===nPl&&norm(v.model).trim()===nCm)){
+      c.vehicles.push({model:c.carModel||"Veículo",size:c.carSize||"Médio",plate:c.plate||"",color:c.color||""});
+    }
+  }
+  if(c.serviceType==="rug"&&!c.rugs.length){
+    upsertClientRug(c,{material:c.rugMaterial||"comum",count:c.rugCount||1,width:c.rugWidth||"",length:c.rugLength||"",area:c.rugArea||1,color:c.color||"",price:c.rugPrice||0,photos:c.photos||[]});
+  }
+}
+function saveAddClientItem(){
+  if(_uploadingPhoto){toast("⏳ Aguarde a foto terminar de carregar...");return}
+  const cid=document.getElementById("aciClientId").value,type=document.getElementById("aciType").value;
+  const c=state.clients.find(x=>x.id===cid);if(!c)return;
+  preserveLegacyClientItems(c);
+  const col=document.getElementById("aciColor").value.trim();
+  if(type==="car"){
+    const cm=document.getElementById("aciCarModel").value.trim(),csz=document.getElementById("aciCarSize").value||"Médio",pl=document.getElementById("aciCarPlate").value.trim().toUpperCase();
+    if(!cm&&!pl){toast("Informe o modelo ou a placa do carro.");return}
+    const nPl=normPlate(pl),nCm=norm(cm).trim();
+    const ev=c.vehicles.find(v=>(nPl&&normPlate(v.plate)===nPl)||(normPlate(v.plate)===nPl&&norm(v.model).trim()===nCm));
+    if(ev){if(cm)ev.model=cm;if(csz)ev.size=csz;if(col)ev.color=col}
+    else c.vehicles.push({model:cm||"Veículo",size:csz,plate:pl,color:col});
+    if(!c.carModel&&cm)c.carModel=cm;
+    if(!c.plate&&pl)c.plate=pl;
+  }else{
+    const lbl=document.getElementById("aciRugLabel").value.trim(),rm=document.getElementById("aciRugMaterial").value||"comum",rc=Math.max(1,parseInt(document.getElementById("aciRugCount").value,10)||1),rw=document.getElementById("aciRugWidth").value.trim(),rl=document.getElementById("aciRugLength").value.trim(),ra=Math.max(0.1,num(document.getElementById("aciRugArea").value,1));
+    const rate=posNum(state.rugPrices[rm],20),estPrice=+(ra*rate*rc).toFixed(2);
+    upsertClientRug(c,{label:lbl,material:rm,count:rc,width:rw,length:rl,area:ra,color:col,price:estPrice,photos:JSON.parse(JSON.stringify(curAciPhotos))});
+  }
+  unsavedPhotoIds=[];save();
+  document.getElementById("addClientItemModal").classList.add("hidden");
+  renderClientsList();
+  openClientProfile(c.id);
+  toast(type==="car"?"🚗 Carro adicionado ao cadastro!":"🧶 Tapete adicionado ao cadastro!");
+}
 
 function toggleCashMode(){
   const mode=document.getElementById("cashModeSelect").value,dInp=document.getElementById("cashDateInput"),mInp=document.getElementById("cashMonthInput");
@@ -1806,6 +2072,7 @@ document.addEventListener("click",ev=>{
   if(!ev.target.closest("#osClientName,#osClientDropdown"))document.getElementById("osClientDropdown")?.classList.add("hidden");
   if(!ev.target.closest("#osCarModel,#osCarDropdown"))document.getElementById("osCarDropdown")?.classList.add("hidden");
   if(!ev.target.closest("#cliCarModel,#cliCarDropdown"))document.getElementById("cliCarDropdown")?.classList.add("hidden");
+  if(!ev.target.closest("#aciCarModel,#aciCarDropdown"))document.getElementById("aciCarDropdown")?.classList.add("hidden");
 });
 
 document.getElementById("photoViewerModal").addEventListener("click",ev=>{if(ev.target.id==="photoViewerModal")closePhotoViewer()});
@@ -1815,7 +2082,9 @@ document.getElementById("clientModal").addEventListener("click",async ev=>{if(ev
 document.getElementById("osModalBackdrop").addEventListener("click",async ev=>{if(ev.target.id==="osModalBackdrop")await closeOSModal()});
 document.addEventListener("keydown",async ev=>{
   if(ev.key!=="Escape")return;
-  if(!document.getElementById("installGuideModal").classList.contains("hidden"))closeInstallGuide();
+  if(!document.getElementById("fullPhotoModal").classList.contains("hidden"))closeFullPhoto();
+  else if(!document.getElementById("addClientItemModal").classList.contains("hidden"))await closeAddClientItem();
+  else if(!document.getElementById("installGuideModal").classList.contains("hidden"))closeInstallGuide();
   else if(!document.getElementById("photoViewerModal").classList.contains("hidden"))closePhotoViewer();
   else if(!document.getElementById("clientProfileModal").classList.contains("hidden"))closeClientProfile();
   else if(!document.getElementById("clientModal").classList.contains("hidden"))await closeClientModal();
@@ -1838,6 +2107,7 @@ let _installPrompt=null;
   }
   if(restoreSavedSession())enterApp(true);
   updateInstallButtons();
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 function isRunningStandalone(){
@@ -1896,6 +2166,7 @@ function copyCleanAppUrl(){
   copyTextSafe(u,"📋 Link copiado! Abra no Google Chrome.");
 }
 document.getElementById("installGuideModal").addEventListener("click",ev=>{if(ev.target.id==="installGuideModal")closeInstallGuide()});
+document.getElementById("addClientItemModal").addEventListener("click",async ev=>{if(ev.target.id==="addClientItemModal")await closeAddClientItem()});
 </script>
 </body>
 </html>
