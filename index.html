@@ -52,7 +52,8 @@ input[readonly]{opacity:.85}
 .chip{padding:7px 10px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:.78rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
 .chip.active{background:var(--primary);border-color:#93c5fd;color:#fff}
 .color-dot{width:11px;height:11px;border-radius:50%;border:1px solid rgba(128,128,128,.5);display:inline-block}
-.os-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px;margin-bottom:10px;contain:content}
+.os-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px;margin-bottom:10px;contain:content;content-visibility:auto;contain-intrinsic-size:112px}
+#clientListContainer .card{contain:content;content-visibility:auto;contain-intrinsic-size:96px}
 .os-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .os-title{font-weight:800;font-size:.98rem}
 .os-sub{font-size:.8rem;color:var(--muted);margin-top:3px}
@@ -117,6 +118,16 @@ body.light-theme .dup-alert{color:#b91c1c}
       <button type="button" class="btn btn-success" style="width:100%;padding:12px;" onclick="loginEmployee()">Entrar como Funcionário</button>
       <div id="loginInstallRow" class="hidden" style="margin-top:10px;">
         <button type="button" class="btn btn-ghost btn-sm" style="width:100%;" onclick="triggerPwaInstall()">📲 Instalar App na Tela Inicial</button>
+      </div>
+      <div style="margin-top:10px;text-align:center;">
+        <button type="button" class="btn btn-ghost btn-sm" style="width:100%;font-size:.76rem;" onclick="document.getElementById('manualSyncBox').classList.toggle('hidden')">🔗 Já tem o link do gerente? Conectar equipe</button>
+        <div id="manualSyncBox" class="hidden" style="margin-top:8px;text-align:left;background:var(--card2);padding:10px;border-radius:10px;border:1px solid var(--border);">
+          <label>Cole o link compartilhado pelo gerente</label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="manualSyncInput" placeholder="https://...?sync=...">
+            <button type="button" class="btn btn-sm btn-success" onclick="applyManualSyncLink()">Conectar</button>
+          </div>
+        </div>
       </div>
     </div>
     <div id="mgrLoginForm" class="hidden">
@@ -279,6 +290,14 @@ body.light-theme .dup-alert{color:#b91c1c}
           <button type="button" class="btn btn-sm btn-success" onclick="addCustomCar()">+ Add</button>
         </div>
         <div id="carCatalogContainer"></div>
+      </div>
+      <div class="card">
+        <h2>📲 DDD Padrão (WhatsApp)</h2>
+        <p style="font-size:.8rem;color:var(--muted);margin:-4px 0 8px;">Usado automaticamente quando o telefone do cliente é salvo sem DDD (ex: 91675-5948).</p>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" id="cfgDefaultDDD" maxlength="2" inputmode="numeric" placeholder="11" style="max-width:90px;text-align:center;">
+          <button type="button" class="btn btn-success btn-sm" onclick="saveDefaultDDD()">Salvar DDD</button>
+        </div>
       </div>
       <div class="card">
         <h2>💾 Backup Manual Local</h2>
@@ -542,7 +561,8 @@ function toggleTheme(){
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ")}
 function normPlate(s){return norm(s).replace(/[^a-z0-9]/g,"")}
 function onlyDigits(s){return String(s||"").replace(/\D/g,"")}
-function normPhone(s){const d=onlyDigits(s);return(d.length===12||d.length===13)&&d.startsWith("55")?d.slice(2):d}
+function normPhone(s){const d=onlyDigits(s).replace(/^0+/,"");return(d.length===12||d.length===13)&&d.startsWith("55")?d.slice(2):d}
+function formatWAPhone(s){let d=normPhone(s).replace(/^0+/,"");if(!d)return"";if(d.length===8||d.length===9){const ddd=onlyDigits(state.defaultDDD||"11").slice(0,2)||"11";d=ddd+d}return"55"+d}
 function encodeB64(s){const b=new TextEncoder().encode(s);let r="";for(let i=0;i<b.length;i++)r+=String.fromCharCode(b[i]);return btoa(r)}
 function decodeB64(b64){const bin=atob(String(b64||"").replace(/\s+/g,""));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
@@ -576,10 +596,12 @@ let _photoDbPromise=null;
 function openPhotoDB(){
   if(_photoDbPromise)return _photoDbPromise;
   _photoDbPromise=new Promise((res,rej)=>{
-    const r=indexedDB.open(PHOTO_DB,1);
-    r.onupgradeneeded=()=>r.result.createObjectStore("photos",{keyPath:"id"});
-    r.onsuccess=()=>{const db=r.result;db.onclose=()=>{_photoDbPromise=null};res(db)};
-    r.onerror=()=>{_photoDbPromise=null;rej(r.error)};
+    try{
+      const r=indexedDB.open(PHOTO_DB,1);
+      r.onupgradeneeded=()=>r.result.createObjectStore("photos",{keyPath:"id"});
+      r.onsuccess=()=>{const db=r.result;db.onclose=()=>{_photoDbPromise=null};res(db)};
+      r.onerror=()=>{_photoDbPromise=null;rej(r.error)};
+    }catch(e){_photoDbPromise=null;rej(e)}
   });
   return _photoDbPromise;
 }
@@ -707,6 +729,7 @@ function defState(){
   DEFAULT_CAR_MODELS.forEach(([m,sz])=>{cs[m]=sz;cp[m]=sp[sz]||55});
   return{
     managerPin:"1234",
+    defaultDDD:"11",
     employees:[{id:"emp_1",name:"Funcionário Padrão",username:"funcionario",password:"123",active:true}],
     carSizePrices:sp,carSizes:cs,
     rugPrices:{comum:20,felpudo:28,persa:35,sisal:30,comercial:22},
@@ -757,7 +780,7 @@ let gdriveCfg=(()=>{
 })();
 
 let session=null,curType="car",curCliType="car",curExtras=[],curProds=[],curQS=[],curOSPhotos=[],curCliPhotos=[],curAciPhotos=[],unsavedPhotoIds=[],photoTarget="os",galleryCtx=null;
-let _savingOS=false,_savingQS=false,_savingCli=false,_deletingItem=false,_printingOS=false,_uploadingPhoto=false;
+let _savingOS=false,_savingQS=false,_savingCli=false,_savingAci=false,_deletingItem=false,_printingOS=false,_uploadingPhoto=false;
 let osLimit=30,cliLimit=30,_carIdx=null,_carMap=null,_driveTimer=null,_driveBusy=false;
 let _activeTab="tabOS",_dirtyTabs=new Set(["tabOS","tabClients","tabCash","tabEmployees","tabPrices"]);
 
@@ -770,10 +793,9 @@ function restoreSavedSession(){
     const s=JSON.parse(raw);if(!s||!s.role)return false;
     if(s.role==="manager"){session={role:"manager",name:"Gerente",username:"admin"};return true}
     if(s.role==="employee"){
-      const uLow=String(s.username||"").trim().toLowerCase();
-      const f=state.employees.find(e=>(e.username||"").trim().toLowerCase()===uLow);
+      const f=findEmployeeByLogin(s.username);
       if(f&&f.active===false){localStorage.removeItem(SESSION_KEY);return false}
-      session={role:"employee",name:f?f.name:(s.name||s.username||"Funcionário"),username:uLow};
+      session={role:"employee",name:f?f.name:(s.name||s.username||"Funcionário"),username:f?f.username:String(s.username||"").trim().toLowerCase()};
       return true;
     }
     return false;
@@ -801,6 +823,11 @@ function save(triggerCloud=true){
 }
 function isAdmin(){return session&&session.role==="manager"}
 
+async function fetchWithTimeout(url,opts={},ms=12000){
+  if(typeof AbortController==="undefined")return fetch(url,opts);
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);
+  try{return await fetch(url,{...opts,signal:ac.signal})}finally{clearTimeout(tm)}
+}
 function saveDriveCfg(){try{localStorage.setItem(GDRIVE_KEY,JSON.stringify(gdriveCfg))}catch(e){}updateDriveBadge()}
 function isDriveReady(){gdriveCfg.url=(gdriveCfg.url||"").trim();return Boolean(gdriveCfg.auto&&gdriveCfg.url&&gdriveCfg.url.startsWith("https://"))}
 function updateDriveBadge(){
@@ -812,7 +839,7 @@ function updateDriveBadge(){
 function toggleDriveAuto(v){gdriveCfg.auto=v;saveDriveCfg();if(!v){clearTimeout(_driveTimer);return}if(isDriveReady()&&gdriveCfg.pending)scheduleDriveBackup()}
 function saveDriveUrl(){gdriveCfg.url=(document.getElementById("gdriveUrlInput").value||"").trim();saveDriveCfg()}
 function copyGoogleAppsScript(){
-  const code="function doPost(e){var b=JSON.parse(e.postData.contents);var fs=DriveApp.getFoldersByName(b.folderName||'Lava_Rapido_Cidao_Backups');var f=fs.hasNext()?fs.next():DriveApp.createFolder(b.folderName||'Lava_Rapido_Cidao_Backups');var fl=f.getFilesByName(b.fileName||'cidao_backup.json');if(fl.hasNext())fl.next().setContent(b.payload);else f.createFile(b.fileName||'cidao_backup.json',b.payload,MimeType.PLAIN_TEXT);return ContentService.createTextOutput(JSON.stringify({ok:true})).setMimeType(ContentService.MimeType.JSON);}function doGet(e){var fs=DriveApp.getFoldersByName('Lava_Rapido_Cidao_Backups');if(!fs.hasNext())return ContentService.createTextOutput(JSON.stringify({ok:false})).setMimeType(ContentService.MimeType.JSON);var fl=fs.next().getFilesByName('cidao_backup.json');if(!fl.hasNext())return ContentService.createTextOutput(JSON.stringify({ok:false})).setMimeType(ContentService.MimeType.JSON);return ContentService.createTextOutput(JSON.stringify({ok:true,backup:JSON.parse(fl.next().getBlob().getDataAsString())})).setMimeType(ContentService.MimeType.JSON);}";
+  const code="function doPost(e){var b=JSON.parse(e.postData.contents);var fs=DriveApp.getFoldersByName(b.folderName||'Lava_Rapido_Cidao_Backups');var f=fs.hasNext()?fs.next():DriveApp.createFolder(b.folderName||'Lava_Rapido_Cidao_Backups');var fl=f.getFilesByName(b.fileName||'cidao_backup.json');if(fl.hasNext())fl.next().setContent(b.payload);else f.createFile(b.fileName||'cidao_backup.json',b.payload,MimeType.PLAIN_TEXT);return ContentService.createTextOutput(JSON.stringify({ok:true})).setMimeType(ContentService.MimeType.JSON);}function doGet(e){var fs=DriveApp.getFoldersByName('Lava_Rapido_Cidao_Backups');if(!fs.hasNext())return ContentService.createTextOutput(JSON.stringify({ok:false})).setMimeType(ContentService.MimeType.JSON);var fl=fs.next().getFilesByName('cidao_backup.json');if(!fl.hasNext())return ContentService.createTextOutput(JSON.stringify({ok:false})).setMimeType(ContentService.MimeType.JSON);try{return ContentService.createTextOutput(JSON.stringify({ok:true,backup:JSON.parse(fl.next().getBlob().getDataAsString())})).setMimeType(ContentService.MimeType.JSON);}catch(err){return ContentService.createTextOutput(JSON.stringify({ok:false})).setMimeType(ContentService.MimeType.JSON);}}";
   copyTextSafe(code,"📋 Script copiado! Cole no script.google.com");
 }
 function scheduleDriveBackup(){
@@ -845,7 +872,7 @@ async function applyCloudBackup(parsed){
   gdriveCfg.pending=false;saveDriveCfg();
   await pruneOrphanPhotos();
   if(session&&session.role==="employee"){
-    const f=state.employees.find(e=>(e.username||"").trim().toLowerCase()===session.username);
+    const f=findEmployeeByLogin(session.username);
     if(f&&f.active===false){logout();toast("⛔ Acesso pausado pelo gerente.");return}
   }
   renderAll();
@@ -855,7 +882,7 @@ async function syncGoogleDrive(silent=false){
   _driveBusy=true;
   try{
     if(!gdriveCfg.pending){
-      const gr=await fetch(gdriveCfg.url,{cache:"no-store"});
+      const gr=await fetchWithTimeout(gdriveCfg.url,{cache:"no-store"},12000);
       const gd=await gr.json();
       if(gd&&gd.ok&&gd.backup){
         const cloudRev=Number(gd.backup.rev||0),localRev=Number(state.rev||0);
@@ -873,7 +900,7 @@ async function syncGoogleDrive(silent=false){
       }
     }
     const payload=await buildFullBackup();
-    await fetch(gdriveCfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({folderName:"Lava_Rapido_Cidao_Backups",fileName:"cidao_backup.json",payload})});
+    await fetchWithTimeout(gdriveCfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({folderName:"Lava_Rapido_Cidao_Backups",fileName:"cidao_backup.json",payload})},18000);
     gdriveCfg.pending=false;gdriveCfg.lastSync=new Date().toISOString();saveDriveCfg();
     if(!silent)toast("☁️ Backup salvo no Google Drive!");
   }catch(e){
@@ -881,37 +908,55 @@ async function syncGoogleDrive(silent=false){
   }finally{_driveBusy=false}
 }
 async function pullFromGoogleDrive(){
+  if(_driveBusy){toast("⏳ Sincronização já em andamento...");return}
   if(!gdriveCfg.url){toast("Cole a URL do Google Apps Script primeiro.");return}
+  _driveBusy=true;
   try{
     toast("☁️ Buscando backup no Drive...");
-    const r=await fetch(gdriveCfg.url,{cache:"no-store"});const d=await r.json();
+    const r=await fetchWithTimeout(gdriveCfg.url,{cache:"no-store"},12000);const d=await r.json();
     if(d&&d.ok&&d.backup){
       await applyCloudBackup(d.backup);
       gdriveCfg.pending=false;gdriveCfg.lastSync=new Date().toISOString();saveDriveCfg();
       toast("✅ Dados restaurados do Google Drive!");
     }else toast("Nenhum backup encontrado no Drive ainda.");
-  }catch(e){toast("⚠️ Erro ao puxar dados do Drive.")}
+  }catch(e){toast("⚠️ Erro ao puxar dados do Drive.")}finally{_driveBusy=false}
 }
 
+function applySyncPayload(p){
+  const d=JSON.parse(decodeB64(p));
+  if(Array.isArray(d.employees)&&d.employees.length)state.employees=d.employees;
+  if(d.defaultDDD)state.defaultDDD=onlyDigits(d.defaultDDD).slice(0,2)||"11";
+  if(d.carSizePrices)state.carSizePrices={...state.carSizePrices,...d.carSizePrices};
+  if(d.carSizes)state.carSizes={...state.carSizes,...d.carSizes};
+  if(d.rugPrices)state.rugPrices={...state.rugPrices,...d.rugPrices};
+  if(d.extrasPrices)state.extrasPrices={...state.extrasPrices,...d.extrasPrices};
+  const base={};
+  DEFAULT_CAR_MODELS.forEach(([m,sz])=>{const realSz=state.carSizes[m]||sz;base[m]=state.carSizePrices[realSz]||55});
+  state.carPrices={...base,...(d.carPrices||{})};
+  buildCarIdx();
+  if(Array.isArray(d.products))state.products=d.products;
+  if(d.driveUrl){gdriveCfg.url=d.driveUrl;gdriveCfg.auto=true;if(!state.rev)gdriveCfg.pending=false;saveDriveCfg()}
+  save(false);
+}
 function checkShareLink(){
   try{
     const p=new URLSearchParams(location.search).get("sync");if(!p)return false;
-    const d=JSON.parse(decodeB64(p));
-    if(Array.isArray(d.employees)&&d.employees.length)state.employees=d.employees;
-    if(d.carSizePrices)state.carSizePrices={...state.carSizePrices,...d.carSizePrices};
-    if(d.carSizes)state.carSizes={...state.carSizes,...d.carSizes};
-    if(d.rugPrices)state.rugPrices={...state.rugPrices,...d.rugPrices};
-    if(d.extrasPrices)state.extrasPrices={...state.extrasPrices,...d.extrasPrices};
-    const base={};
-    DEFAULT_CAR_MODELS.forEach(([m,sz])=>{const realSz=state.carSizes[m]||sz;base[m]=state.carSizePrices[realSz]||55});
-    state.carPrices={...base,...(d.carPrices||{})};
-    buildCarIdx();
-    if(Array.isArray(d.products))state.products=d.products;
-    if(d.driveUrl){gdriveCfg.url=d.driveUrl;gdriveCfg.auto=true;saveDriveCfg()}
-    save(false);
+    applySyncPayload(p);
     try{history.replaceState({},document.title,location.origin+location.pathname)}catch(e){}
     return true;
   }catch(e){return false}
+}
+function applyManualSyncLink(){
+  const raw=(document.getElementById("manualSyncInput").value||"").trim();
+  const m=raw.match(/[?&]sync=([^\s&#]+)/);
+  const token=m?decodeURIComponent(m[1]):raw;
+  if(!token){toast("Cole o link enviado pelo gerente.");return}
+  try{
+    applySyncPayload(token);
+    document.getElementById("manualSyncBox").classList.add("hidden");
+    document.getElementById("teamLinkBanner").classList.remove("hidden");
+    toast("✅ Equipe conectada! Agora digite seu Login e Senha.");
+  }catch(e){toast("❌ Link inválido. Cole a mensagem ou URL completa.")}
 }
 function getCleanAppBaseUrl(){
   if(!location.protocol.startsWith("http"))return "";
@@ -924,7 +969,7 @@ function shareAppWithEmployee(){
   const custom={};
   const defMap=new Map(DEFAULT_CAR_MODELS.map(([m,sz])=>{const realSz=state.carSizes[m]||sz;return[m,state.carSizePrices[realSz]||55]}));
   Object.entries(state.carPrices).forEach(([m,p])=>{if(!defMap.has(m)||defMap.get(m)!==p)custom[m]=p});
-  const enc=encodeB64(JSON.stringify({employees:state.employees,carSizePrices:state.carSizePrices,carSizes:state.carSizes,rugPrices:state.rugPrices,extrasPrices:state.extrasPrices,carPrices:custom,products:state.products,driveUrl:gdriveCfg.url||""}));
+  const enc=encodeB64(JSON.stringify({defaultDDD:state.defaultDDD||"11",employees:state.employees,carSizePrices:state.carSizePrices,carSizes:state.carSizes,rugPrices:state.rugPrices,extrasPrices:state.extrasPrices,carPrices:custom,products:state.products,driveUrl:gdriveCfg.url||""}));
   const url=baseUrl+"?sync="+encodeURIComponent(enc);
   const emps=state.employees.filter(e=>e.active!==false).map(e=>"• "+e.name+" -> Login: "+e.username+" | Senha: "+e.password).join("\n");
   const msg="🚿 *App Lava Rápido Cidão*\n\n1) Abra o link abaixo no *Google Chrome* (se abrir no WhatsApp, toque em ⋮ → Abrir no Chrome)\n2) Toque em *Instalar App no Celular* (ou menu ⋮ → Adicionar à tela inicial → Instalar)\n\n"+url+"\n\n*Acessos:*\n"+emps;
@@ -939,14 +984,38 @@ function switchLoginMode(m){
   document.getElementById("btnTabMgr").classList.toggle("btn-ghost",!isM);
   document.getElementById("btnTabEmp").classList.toggle("btn-ghost",isM);
 }
-function loginEmployee(){
-  const u=(document.getElementById("empUserInput").value||"").trim().toLowerCase(),p=(document.getElementById("empPassInput").value||"").trim();
+function findEmployeeByLogin(uRaw){
+  const uLow=String(uRaw||"").trim().toLowerCase(),uNorm=norm(uRaw).trim().replace(/\s+/g,"");
+  if(!uLow)return null;
+  let f=state.employees.find(e=>(e.username||"").trim().toLowerCase()===uLow);
+  if(!f)f=state.employees.find(e=>norm(e.username||"").trim().replace(/\s+/g,"")===uNorm);
+  if(!f){
+    const byName=state.employees.filter(e=>norm(e.name||"").trim()===norm(uRaw).trim());
+    if(byName.length===1)f=byName[0];
+  }
+  return f||null;
+}
+let _loggingIn=false;
+async function loginEmployee(){
+  if(_loggingIn)return;
+  const u=(document.getElementById("empUserInput").value||"").trim(),p=(document.getElementById("empPassInput").value||"").trim();
   if(!u||!p){toast("Digite login e senha.");return}
-  const f=state.employees.find(e=>(e.username||"").trim().toLowerCase()===u);
-  if(!f){toast("❌ Login não encontrado.");return}
-  if(f.active===false){toast("⛔ Funcionário pausado.");return}
-  if(String(f.password).trim()!==p){toast("❌ Senha incorreta.");return}
-  session={role:"employee",name:f.name,username:f.username};persistSession();enterApp();
+  _loggingIn=true;
+  try{
+    let f=findEmployeeByLogin(u);
+    if(!f&&isDriveReady()){
+      try{
+        toast("☁️ Buscando equipe no Google Drive...");
+        const r=await fetchWithTimeout(gdriveCfg.url,{cache:"no-store"},12000);
+        const d=await r.json();
+        if(d&&d.ok&&d.backup){await applyCloudBackup(d.backup);f=findEmployeeByLogin(u)}
+      }catch(e){}
+    }
+    if(!f){toast("❌ Login não encontrado. Peça o link atualizado ao gerente.");return}
+    if(f.active===false){toast("⛔ Funcionário pausado.");return}
+    if(String(f.password).trim()!==p){toast("❌ Senha incorreta.");return}
+    session={role:"employee",name:f.name,username:f.username};persistSession();enterApp();
+  }finally{_loggingIn=false}
 }
 function loginManager(){
   const p=(document.getElementById("mgrPinInput").value||"").trim();
@@ -1000,7 +1069,7 @@ function addEmployee(){
   if(!isAdmin())return;
   const n=document.getElementById("newEmpName").value.trim(),u=document.getElementById("newEmpUser").value.trim().toLowerCase().replace(/\s+/g,""),p=document.getElementById("newEmpPass").value.trim();
   if(!n||!u||!p){toast("Preencha nome, login e senha.");return}
-  if(state.employees.some(e=>(e.username||"").trim().toLowerCase()===u)){toast("⚠️ Login já existe.");return}
+  if(state.employees.some(e=>norm(e.username||"").trim().replace(/\s+/g,"")===norm(u).trim().replace(/\s+/g,""))){toast("⚠️ Login já existe.");return}
   state.employees.push({id:uid("emp"),name:n,username:u,password:p,active:true});save();
   document.getElementById("newEmpName").value="";document.getElementById("newEmpUser").value="";document.getElementById("newEmpPass").value="";
   renderEmployeesTab();toast("✅ Funcionário cadastrado!");
@@ -1052,12 +1121,19 @@ function renderPricesTab(){
   document.getElementById("cfgExtQuerosene").value=state.extrasPrices.querosene;
   document.getElementById("cfgExtHig").value=state.extrasPrices.higienizacao;
   document.getElementById("cfgExtPoli").value=state.extrasPrices.polimento;
+  document.getElementById("cfgDefaultDDD").value=state.defaultDDD||"11";
   renderProdsAdmin();renderCarCatalog();
 }
 function saveRugCfg(){
   if(!isAdmin())return;
   state.rugPrices={comum:posNum(document.getElementById("cfgRugComum").value,20),felpudo:posNum(document.getElementById("cfgRugFelpudo").value,28),persa:posNum(document.getElementById("cfgRugPersa").value,35),sisal:posNum(document.getElementById("cfgRugSisal").value,30),comercial:posNum(document.getElementById("cfgRugComercial").value,22)};
   save();updateDriveBadge();toast("✅ Tapetes salvos!");
+}
+function saveDefaultDDD(){
+  if(!isAdmin())return;
+  const d=onlyDigits(document.getElementById("cfgDefaultDDD").value).slice(0,2);
+  if(d.length!==2){toast("⚠️ Digite um DDD válido com 2 dígitos (ex: 11).");return}
+  state.defaultDDD=d;save();toast("✅ DDD padrão ("+d+") salvo!");
 }
 function saveExtCfg(){
   if(!isAdmin())return;
@@ -1074,14 +1150,14 @@ function addCatalogProd(){
 }
 function stepProdStock(id,delta){
   if(!isAdmin())return;
-  const p=state.products.find(x=>x.id===id);if(!p||p.stock===null)return;
+  const p=state.products.find(x=>x.id===id);if(!p||p.stock==null)return;
   const prev=Math.max(0,parseInt(p.stock,10)||0),next=Math.max(0,prev+delta);
   if(next===prev)return;
   p.stock=next;save();renderProdsAdmin();populateProdSelects();
 }
 function delProd(id){if(!isAdmin())return;state.products=state.products.filter(p=>p.id!==id);save();renderProdsAdmin();populateProdSelects()}
 function renderProdsAdmin(){
-  document.getElementById("productsAdminList").innerHTML=state.products.map(p=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--border);"><div><b>'+esc(p.name)+'</b> <span class="badge">'+esc(p.category)+'</span><div style="font-size:.8rem;color:#10b981;">'+brl(p.price)+(p.stock!==null?" • Estoque: "+p.stock:"")+'</div></div><div style="display:flex;gap:4px;align-items:center;">'+(p.stock!==null?'<button type="button" class="btn btn-ghost btn-sm" data-act="stockDec" data-id="'+esc(p.id)+'">−</button><button type="button" class="btn btn-ghost btn-sm" data-act="stockInc" data-id="'+esc(p.id)+'">+</button>':"")+'<button type="button" class="btn btn-danger btn-sm" data-act="delProd" data-id="'+esc(p.id)+'">🗑️</button></div></div>').join("");
+  document.getElementById("productsAdminList").innerHTML=state.products.map(p=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--border);"><div><b>'+esc(p.name)+'</b> <span class="badge">'+esc(p.category)+'</span><div style="font-size:.8rem;color:#10b981;">'+brl(p.price)+(p.stock!=null?" • Estoque: "+p.stock:"")+'</div></div><div style="display:flex;gap:4px;align-items:center;">'+(p.stock!=null?'<button type="button" class="btn btn-ghost btn-sm" data-act="stockDec" data-id="'+esc(p.id)+'">−</button><button type="button" class="btn btn-ghost btn-sm" data-act="stockInc" data-id="'+esc(p.id)+'">+</button>':"")+'<button type="button" class="btn btn-danger btn-sm" data-act="delProd" data-id="'+esc(p.id)+'">🗑️</button></div></div>').join("");
 }
 
 let _ccT=null;
@@ -1148,12 +1224,18 @@ async function handlePhotoFiles(ev){
       else if(photoTarget==="client")cap=(document.getElementById("cliPhotoCaption").value||"").trim();
       else if(photoTarget==="aci")cap=(document.getElementById("aciPhotoCaption").value||"").trim();
       const item=storedInIdb?{id,caption:cap,date:todayISO()}:{id,caption:cap,date:todayISO(),dataUrl:url};
-      if(photoTarget==="os"){unsavedPhotoIds.push(id);curOSPhotos.push(item);await renderPhotoGrid("osPhotosPreview",curOSPhotos,"os")}
-      else if(photoTarget==="client"){unsavedPhotoIds.push(id);curCliPhotos.push(item);await renderPhotoGrid("cliPhotosPreview",curCliPhotos,"client")}
-      else if(photoTarget==="aci"){unsavedPhotoIds.push(id);curAciPhotos.push(item);await renderPhotoGrid("aciPhotosPreview",curAciPhotos,"aci")}
-      else if(photoTarget==="viewer"&&galleryCtx){galleryCtx.photos.push(item);save();await renderPhotoViewer();renderAll()}
+      if(photoTarget==="os"){unsavedPhotoIds.push(id);curOSPhotos.push(item)}
+      else if(photoTarget==="client"){unsavedPhotoIds.push(id);curCliPhotos.push(item)}
+      else if(photoTarget==="aci"){unsavedPhotoIds.push(id);curAciPhotos.push(item)}
+      else if(photoTarget==="viewer"&&galleryCtx){galleryCtx.photos.push(item)}
     }
-    if(savedAny)toast("📸 Foto salva!");
+    if(savedAny){
+      if(photoTarget==="os")await renderPhotoGrid("osPhotosPreview",curOSPhotos,"os");
+      else if(photoTarget==="client")await renderPhotoGrid("cliPhotosPreview",curCliPhotos,"client");
+      else if(photoTarget==="aci")await renderPhotoGrid("aciPhotosPreview",curAciPhotos,"aci");
+      else if(photoTarget==="viewer"&&galleryCtx){save();await renderPhotoViewer();renderAll()}
+      toast("📸 Foto salva!");
+    }
   }finally{_uploadingPhoto=false;ev.target.value=""}
 }
 async function cleanupUnsavedPhotos(){
@@ -1169,7 +1251,7 @@ async function renderPhotoGrid(containerId,list,ctxName){
     const p=list[i],url=urls[i],d=document.createElement("div");
     d.className="photo-thumb";
     if(url){
-      const im=document.createElement("img");im.src=url;im.style.cursor="pointer";
+      const im=document.createElement("img");im.loading="lazy";im.decoding="async";im.src=url;im.style.cursor="pointer";
       im.onclick=()=>openFullPhoto(url,p.caption||"Foto");
       d.appendChild(im);
       if(p.caption){const cap=document.createElement("div");cap.className="photo-cap";cap.textContent=p.caption;d.appendChild(cap)}
@@ -1276,7 +1358,7 @@ function openOSModal(id=null){
       document.getElementById("osCarPlate").value=o.carPlate||"";
     }
     document.getElementById("osColorInput").value=o.color||"";
-    curExtras=[...(o.extras||[])];
+    curExtras=o.serviceType==="rug"?[]:[...(o.extras||[])];
     curProds=JSON.parse(JSON.stringify(o.products||[]));
     curOSPhotos=JSON.parse(JSON.stringify(o.photos||[]));
     document.getElementById("osStatus").value=o.status||"Aguardando";
@@ -1317,7 +1399,7 @@ function renderOSExtrasChips(){
 }
 function toggleExtra(k){const i=curExtras.indexOf(k);if(i>=0)curExtras.splice(i,1);else curExtras.push(k);renderOSExtrasChips();recalcOS()}
 function populateProdSelects(){
-  const o=state.products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' ('+brl(p.price)+')'+(p.stock!==null?" [Est:"+p.stock+"]":"")+'</option>').join("")||'<option value="">Sem produtos</option>';
+  const o=state.products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' ('+brl(p.price)+')'+(p.stock!=null?" [Est:"+p.stock+"]":"")+'</option>').join("")||'<option value="">Sem produtos</option>';
   document.getElementById("osProductSelect").innerHTML=o;
   document.getElementById("qsProductSelect").innerHTML=o;
 }
@@ -1325,7 +1407,7 @@ function addProductToOS(){
   const pid=document.getElementById("osProductSelect").value,q=Math.max(1,parseInt(document.getElementById("osProductQty").value,10)||1),p=state.products.find(x=>x.id===pid);
   if(!p)return;
   const ex=curProds.find(i=>i.productId===p.id),tot=(ex?ex.qty:0)+q;
-  if(p.stock!==null&&tot>p.stock)toast("⚠️ Estoque cadastrado: "+p.stock+" un.");
+  if(p.stock!=null&&tot>p.stock)toast("⚠️ Estoque cadastrado: "+p.stock+" un.");
   if(ex)ex.qty=tot;else curProds.push({productId:p.id,name:p.name,unitPrice:p.price,qty:q});
   document.getElementById("osProductQty").value=1;renderOSAddedProds();recalcOS();
 }
@@ -1434,7 +1516,7 @@ function reconcileStock(oldIt,newIt){
   const dl={};
   (oldIt||[]).forEach(i=>dl[i.productId]=(dl[i.productId]||0)+(i.qty||0));
   (newIt||[]).forEach(i=>dl[i.productId]=(dl[i.productId]||0)-(i.qty||0));
-  Object.entries(dl).forEach(([pid,df])=>{const p=state.products.find(x=>x.id===pid);if(p&&p.stock!==null)p.stock=Math.max(0,p.stock+df)});
+  Object.entries(dl).forEach(([pid,df])=>{const p=state.products.find(x=>x.id===pid);if(p&&p.stock!=null)p.stock=Math.max(0,p.stock+df)});
 }
 function saveOS(){
   if(_uploadingPhoto){toast("⏳ Aguarde a foto terminar de carregar...");return}
@@ -1465,12 +1547,13 @@ function saveOS(){
     if(cn!=="Cliente Balcão"){
       const phD=normPhone(cp),nLow=norm(cn).trim();
       let c=linkedClientId?state.clients.find(x=>x.id===linkedClientId):null;
-      if(!c)c=state.clients.find(x=>(pl&&normPlate(x.plate)===normPlate(pl))||(phD&&norm(x.name).trim()===nLow&&normPhone(x.phone)===phD)||(!phD&&!pl&&norm(x.name).trim()===nLow));
+      if(!c)c=state.clients.find(x=>(pl&&(normPlate(x.plate)===normPlate(pl)||(x.vehicles||[]).some(v=>normPlate(v.plate)===normPlate(pl))))||(phD&&norm(x.name).trim()===nLow&&normPhone(x.phone)===phD)||(!phD&&!pl&&norm(x.name).trim()===nLow));
       if(!c){
         c={id:uid("cli"),name:cn,phone:cp,cpf:"",serviceType:curType,carModel:cm,carSize:csz,plate:pl,carPrice:curType==="car"?tp:0,rugMaterial:rm,rugCount:rc,rugWidth:rw,rugLength:rl,rugArea:ra,rugPrice:curType==="rug"?tp:0,color:col,vehicles:curType==="car"&&(cm||pl)?[{model:cm,size:csz,plate:pl,color:col}]:[],rugs:[],photos:[]};
         if(curType==="rug")upsertClientRug(c,{label:nt,material:rm,count:rc,width:rw,length:rl,area:ra,color:col,price:tp,photos:curOSPhotos});
         state.clients.unshift(c);
       }else{
+        preserveLegacyClientItems(c);
         if(cp&&!c.phone)c.phone=cp;
         if(curType==="car"){
           if(cm)c.carModel=cm;c.carSize=csz;if(pl)c.plate=pl;
@@ -1495,7 +1578,8 @@ function saveOS(){
       }
     }
     const obj={id:ex?ex.id:uid("os"),clientId:linkedClientId,date:ex?ex.date:todayISO(),createdBy:ex?ex.createdBy:(session?session.name:"Equipe"),clientName:cn,clientPhone:cp,serviceType:curType,carModel:cm,carSize:csz,carPlate:pl,color:col,rugMaterial:rm,rugCount:rc,rugWidth:rw,rugLength:rl,rugArea:ra,rugCalcMode:rcm,extras:[...curExtras],products:JSON.parse(JSON.stringify(curProds)),photos:JSON.parse(JSON.stringify(curOSPhotos)),status:st,paymentStatus:ps,paymentMethod:pm,totalPrice:tp,notes:nt};
-    if(ex)state.orders[state.orders.findIndex(o=>o.id===ex.id)]=obj;
+    const exIdx=ex?state.orders.findIndex(o=>o.id===ex.id):-1;
+    if(exIdx>=0)state.orders[exIdx]=obj;
     else state.orders.unshift(obj);
     unsavedPhotoIds=[];save();
     document.getElementById("osModalBackdrop").classList.add("hidden");
@@ -1517,8 +1601,8 @@ async function delOS(id){
 }
 function waOS(id){
   const o=state.orders.find(x=>x.id===id);if(!o)return;
-  const ph=normPhone(o.clientPhone),totM2=calcRugTotalM2(o),it=o.serviceType==="rug"?(o.rugCount+" tapete(s) ("+totM2+" m²"+(o.rugCalcMode==="total_m2"?" área total":"")+")"):("veículo *"+(o.carModel||"carro")+"* "+(o.carPlate?"("+o.carPlate+")":"")),msg="Olá *"+o.clientName+"*! 🚿\n\nSeu "+it+(o.color?" ("+o.color+")":"")+" está *"+o.status.toUpperCase()+"* no *Lava Rápido Cidão*!\n\n💰 Total: *"+brl(o.totalPrice)+"* ("+o.paymentStatus+")";
-  window.open((ph?"https://wa.me/55"+ph+"?text=":"https://wa.me/?text=")+encodeURIComponent(msg),"_blank");
+  const ph=formatWAPhone(o.clientPhone),totM2=calcRugTotalM2(o),it=o.serviceType==="rug"?(o.rugCount+" tapete(s) ("+totM2+" m²"+(o.rugCalcMode==="total_m2"?" área total":"")+")"):("veículo *"+(o.carModel||"carro")+"* "+(o.carPlate?"("+o.carPlate+")":"")),msg="Olá *"+o.clientName+"*! 🚿\n\nSeu "+it+(o.color?" ("+o.color+")":"")+" está *"+o.status.toUpperCase()+"* no *Lava Rápido Cidão*!\n\n💰 Total: *"+brl(o.totalPrice)+"* ("+o.paymentStatus+")";
+  window.open((ph?"https://wa.me/"+ph+"?text=":"https://wa.me/?text=")+encodeURIComponent(msg),"_blank","noopener,noreferrer");
 }
 function printOS(id){
   if(_printingOS)return;_printingOS=true;
@@ -1538,7 +1622,7 @@ function printOSA4(id){
     const w=window.open("","_blank","width=780,height=900");
     if(!w){toast("Permita pop-ups para imprimir A4.");return}
     const totM2=calcRugTotalM2(o),dims=(o.rugWidth&&o.rugLength)?(" ("+o.rugWidth+"m × "+o.rugLength+"m)"):"",srv=o.serviceType==="rug"?("Tapete(s): "+(o.rugCount||1)+" un. • Material: "+(o.rugMaterial||"comum")+" • Área: "+totM2+" m²"+dims+(o.rugCalcMode==="total_m2"?" (soma total)":"")):("Veículo: "+(o.carModel||"-")+" ("+(o.carSize||"Médio")+") • Placa: "+(o.carPlate||"-")),ext=(o.extras&&o.extras.length)?o.extras.map(k=>esc(EXTRA_LABELS[k]||k)).join(", "):"Nenhum",prRows=(o.products||[]).map(p=>"<tr><td>"+p.qty+"x "+esc(p.name)+"</td><td style='text-align:right'>"+brl(p.qty*p.unitPrice)+"</td></tr>").join("");
-    w.document.write("<html><head><meta charset='UTF-8'><title>Comprovante A4</title><style>body{font-family:Arial,sans-serif;max-width:720px;margin:24px auto;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccc;padding:8px;font-size:13px}.tot{font-size:18px;font-weight:800;margin-top:14px;text-align:right}</style></head><body><h1>Lava Rápido Cidão</h1><div>Comprovante de Serviço • Data: "+esc(o.date)+" • Atendente: "+esc(o.createdBy||"-")+"</div><hr><div><b>Cliente:</b> "+esc(o.clientName)+(o.clientPhone?" • <b>Fone:</b> "+esc(o.clientPhone):"")+"</div><div><b>Serviço:</b> "+esc(srv)+"</div>"+(o.color?"<div><b>Cor:</b> "+esc(o.color)+"</div>":"")+"<div><b>Adicionais:</b> "+ext+"</div>"+(o.notes?"<div><b>Observações:</b> "+esc(o.notes)+"</div>":"")+(prRows?"<table><thead><tr><th>Produto / Item</th><th style='text-align:right'>Valor</th></tr></thead><tbody>"+prRows+"</tbody></table>":"")+"<div class='tot'>TOTAL: "+brl(o.totalPrice)+" — "+esc(o.paymentStatus)+" ("+esc(o.paymentMethod||"Não informada")+")</div><div>Status da OS: <b>"+esc(o.status)+"</b></div><script>window.onload=function(){window.focus();window.print();}<"+"/script></body></html>");
+    w.document.write("<html><head><meta charset='UTF-8'><title>Comprovante A4</title><style>body{font-family:Arial,sans-serif;max-width:720px;margin:24px auto;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccc;padding:8px;font-size:13px}.tot{font-size:18px;font-weight:800;margin-top:14px;text-align:right}</style></head><body><h1>Lava Rápido Cidão</h1><div>Comprovante de Serviço • Data: "+esc(o.date)+" • Atendente: "+esc(o.createdBy||"-")+"</div><hr><div><b>Cliente:</b> "+esc(o.clientName)+(o.clientPhone?" • <b>Fone:</b> "+esc(o.clientPhone):"")+"</div><div><b>Serviço:</b> "+esc(srv)+"</div>"+(o.color?"<div><b>Cor:</b> "+esc(o.color)+"</div>":"")+(o.serviceType==="car"||(o.extras&&o.extras.length)?"<div><b>Adicionais:</b> "+ext+"</div>":"")+(o.notes?"<div><b>Observações:</b> "+esc(o.notes)+"</div>":"")+(prRows?"<table><thead><tr><th>Produto / Item</th><th style='text-align:right'>Valor</th></tr></thead><tbody>"+prRows+"</tbody></table>":"")+"<div class='tot'>TOTAL: "+brl(o.totalPrice)+" — "+esc(o.paymentStatus)+" ("+esc(o.paymentMethod||"Não informada")+")</div><div>Status da OS: <b>"+esc(o.status)+"</b></div><script>window.onload=function(){window.focus();window.print();}<"+"/script></body></html>");
     w.document.close();
   }finally{setTimeout(()=>{_printingOS=false},150)}
 }
@@ -1553,7 +1637,7 @@ function renderOSList(){
     const o=state.orders[i];
     if(o.status!=="Entregue")op++;
     if(o.date===td){if(o.status==="Pronto"||o.status==="Entregue")dn++;sum+=posNum(o.totalPrice,0)}
-    if((f!=="active"||o.status!=="Entregue")&&(f!=="unpaid"||o.paymentStatus!=="Pago")&&(!["Aguardando","Lavando","Pronto","Entregue"].includes(f)||o.status===f)&&(!q||normPlate(o.clientName+" "+o.carModel+" "+o.carPlate+" "+o.color+" "+o.createdBy).includes(q))){
+    if((f!=="active"||o.status!=="Entregue")&&(f!=="unpaid"||o.paymentStatus!=="Pago")&&(!["Aguardando","Lavando","Pronto","Entregue"].includes(f)||o.status===f)&&(!q||normPlate(o.clientName+" "+o.carModel+" "+o.carPlate+" "+o.color+" "+o.createdBy+" "+(o.rugMaterial||"")+" "+(o.notes||"")).includes(q))){
       fl.push(o);
     }
   }
@@ -1585,7 +1669,7 @@ function addProdQS(){
   const pid=document.getElementById("qsProductSelect").value,q=Math.max(1,parseInt(document.getElementById("qsProductQty").value,10)||1),p=state.products.find(x=>x.id===pid);
   if(!p)return;
   const ex=curQS.find(i=>i.productId===p.id),tot=(ex?ex.qty:0)+q;
-  if(p.stock!==null&&tot>p.stock)toast("⚠️ Estoque cadastrado: "+p.stock+" un.");
+  if(p.stock!=null&&tot>p.stock)toast("⚠️ Estoque cadastrado: "+p.stock+" un.");
   if(ex)ex.qty=tot;else curQS.push({productId:p.id,name:p.name,unitPrice:p.price,qty:q});
   document.getElementById("qsProductQty").value=1;renderQS();
 }
@@ -1732,7 +1816,7 @@ function renderClientsList(){
     const yrCnt=matched.size;
     const rCnt=Math.max(1,parseInt(c.rugCount,10)||1),d=document.createElement("div");
     d.className="card";d.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;";
-    d.innerHTML='<div style="flex:1;min-width:190px;"><b>👤 '+esc(c.name)+'</b> <span class="badge badge-done">'+yrCnt+' lav. em '+yr+'</span><div style="font-size:.82rem;color:var(--muted);">📞 '+esc(c.phone||"-")+(c.cpf?" • CPF: "+esc(c.cpf):"")+'</div><div style="font-size:.8rem;color:var(--muted);">'+(c.serviceType==="rug"?"🧶 "+rCnt+" tapete(s) ("+esc(c.rugArea||1)+" m² • "+brl(c.rugPrice||0)+")":"🚗 "+esc(c.carModel||"-")+(c.carSize?" ["+esc(c.carSize)+"]":"")+(c.plate?" ("+esc(c.plate)+")":""))+'</div></div><div style="display:flex;gap:6px;"><button type="button" class="btn btn-sm" data-act="profile" data-id="'+esc(c.id)+'">📋 Perfil</button><button type="button" class="btn btn-ghost btn-sm" data-act="photos" data-id="'+esc(c.id)+'">📸 ('+pc+')</button><button type="button" class="btn btn-ghost btn-sm" data-act="edit" data-id="'+esc(c.id)+'">✏️</button></div>';
+    d.innerHTML='<div style="flex:1;min-width:190px;"><b>👤 '+esc(c.name)+'</b> <span class="badge badge-done">'+yrCnt+' lav. em '+yr+'</span><div style="font-size:.82rem;color:var(--muted);">📞 '+esc(c.phone||"-")+(c.cpf?" • CPF: "+esc(c.cpf):"")+'</div><div style="font-size:.8rem;color:var(--muted);">'+(c.serviceType==="rug"?"🧶 "+rCnt+" tapete(s) ("+esc(c.rugArea||1)+" m² • "+brl(c.rugPrice||0)+")"+((c.vehicles&&c.vehicles.length)?" • 🚗 "+c.vehicles.length+" carro(s)":""):"🚗 "+esc(c.carModel||"-")+(c.carSize?" ["+esc(c.carSize)+"]":"")+(c.plate?" ("+esc(c.plate)+")":"")+((c.rugs&&c.rugs.length)?" • 🧶 "+c.rugs.reduce((s,r)=>s+Math.max(1,parseInt(r.count,10)||1),0)+" tapete(s)":""))+'</div></div><div style="display:flex;gap:6px;"><button type="button" class="btn btn-sm" data-act="profile" data-id="'+esc(c.id)+'">📋 Perfil</button><button type="button" class="btn btn-ghost btn-sm" data-act="photos" data-id="'+esc(c.id)+'">📸 ('+pc+')</button><button type="button" class="btn btn-ghost btn-sm" data-act="edit" data-id="'+esc(c.id)+'">✏️</button></div>';
     fg.appendChild(d);
   });
   if(l.length>cliLimit){
@@ -1799,11 +1883,13 @@ function saveClientModal(){
     if(dup){checkClientDuplicateLive();toast("⚠️ Já existe cadastro com esse Nome e Telefone/CPF!");return}
     const ex=id?state.clients.find(x=>x.id===id):null;
     const cm=document.getElementById("cliCarModel").value.trim(),csz=document.getElementById("cliCarSize").value||"Médio",pl=document.getElementById("cliPlate").value.trim().toUpperCase(),col=document.getElementById("cliColor").value.trim(),cPrice=posNum(document.getElementById("cliCarPrice").value,0),rMat=document.getElementById("cliRugMaterial").value,rCnt=Math.max(1,parseInt(document.getElementById("cliRugCount").value,10)||1),rW=document.getElementById("cliRugWidth").value.trim(),rL=document.getElementById("cliRugLength").value.trim(),rArea=Math.max(0.1,num(document.getElementById("cliRugArea").value,1)),rPrice=posNum(document.getElementById("cliRugPrice").value,0);
-    const vehicles=ex&&Array.isArray(ex.vehicles)?[...ex.vehicles]:[];
+    if(ex)preserveLegacyClientItems(ex);
+    const vehicles=ex&&Array.isArray(ex.vehicles)?JSON.parse(JSON.stringify(ex.vehicles)):[];
     if(curCliType==="car"&&(cm||pl)&&!vehicles.some(v=>normPlate(v.plate)===normPlate(pl)&&norm(v.model)===norm(cm)))vehicles.push({model:cm,size:csz,plate:pl,color:col});
     const obj={id:id||uid("cli"),name,phone,cpf,serviceType:curCliType,carModel:cm,carSize:csz,plate:pl,carPrice:cPrice,rugMaterial:rMat,rugCount:rCnt,rugWidth:rW,rugLength:rL,rugArea:rArea,rugPrice:rPrice,color:col,vehicles,rugs:ex&&Array.isArray(ex.rugs)?JSON.parse(JSON.stringify(ex.rugs)):[],photos:JSON.parse(JSON.stringify(curCliPhotos))};
     if(curCliType==="rug")upsertClientRug(obj,{material:rMat,count:rCnt,width:rW,length:rL,area:rArea,color:col,price:rPrice,photos:curCliPhotos});
-    if(id)state.clients[state.clients.findIndex(x=>x.id===id)]=obj;else state.clients.unshift(obj);
+    const cIdx=id?state.clients.findIndex(x=>x.id===id):-1;
+    if(cIdx>=0)state.clients[cIdx]=obj;else state.clients.unshift(obj);
     unsavedPhotoIds=[];save();document.getElementById("clientModal").classList.add("hidden");renderClientsList();toast("✅ Cliente salvo!");
   }finally{_savingCli=false}
 }
@@ -1856,8 +1942,8 @@ async function openClientProfile(id){
   if(rugCatalog.length){
     rugCatalog.forEach((r,idx)=>{
       const cnt=Math.max(1,parseInt(r.count,10)||1),dims=(r.width&&r.length)?(" ("+esc(r.width)+"m × "+esc(r.length)+"m)"):"";
-      const washedCount=r.washes.length,lastWash=washedCount?r.washes[0].date:null;
-      const washBadge=washedCount?('<span class="badge badge-done">✅ Lavado '+washedCount+'x • Última: '+fmtDateBR(lastWash)+'</span>'):'<span class="badge badge-wait">🆕 Cadastrado (ainda não lavado)</span>';
+      const washedCount=r.washes.length,washDates=r.washes.slice(0,4).map(w=>fmtDateBR(w.date)).join(", ")+(washedCount>4?"...":"");
+      const washBadge=washedCount?('<span class="badge badge-done">✅ Lavado '+washedCount+'x ('+washDates+')</span>'):'<span class="badge badge-wait">🆕 Cadastrado (ainda não lavado)</span>';
       html+='<div class="hist-row"><div><b>'+(r.label?esc(r.label)+" • ":"")+cnt+' tapete(s) • '+esc(r.material||"comum")+'</b> • <b>'+esc(r.area||1)+' m²</b>'+dims+(r.color?" • Cor: "+esc(r.color):"")+'</div><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">'+washBadge+'<button type="button" class="btn btn-sm btn-success prof-wash-rug" data-ridx="'+idx+'">🧼 Lavar Este Tapete</button></div><div id="profCatRugPhotos_'+idx+'" class="photo-grid"></div></div>';
     });
   }else{
@@ -1961,29 +2047,32 @@ function preserveLegacyClientItems(c){
 }
 function saveAddClientItem(){
   if(_uploadingPhoto){toast("⏳ Aguarde a foto terminar de carregar...");return}
-  const cid=document.getElementById("aciClientId").value,type=document.getElementById("aciType").value;
-  const c=state.clients.find(x=>x.id===cid);if(!c)return;
-  preserveLegacyClientItems(c);
-  const col=document.getElementById("aciColor").value.trim();
-  if(type==="car"){
-    const cm=document.getElementById("aciCarModel").value.trim(),csz=document.getElementById("aciCarSize").value||"Médio",pl=document.getElementById("aciCarPlate").value.trim().toUpperCase();
-    if(!cm&&!pl){toast("Informe o modelo ou a placa do carro.");return}
-    const nPl=normPlate(pl),nCm=norm(cm).trim();
-    const ev=c.vehicles.find(v=>(nPl&&normPlate(v.plate)===nPl)||(normPlate(v.plate)===nPl&&norm(v.model).trim()===nCm));
-    if(ev){if(cm)ev.model=cm;if(csz)ev.size=csz;if(col)ev.color=col}
-    else c.vehicles.push({model:cm||"Veículo",size:csz,plate:pl,color:col});
-    if(!c.carModel&&cm)c.carModel=cm;
-    if(!c.plate&&pl)c.plate=pl;
-  }else{
-    const lbl=document.getElementById("aciRugLabel").value.trim(),rm=document.getElementById("aciRugMaterial").value||"comum",rc=Math.max(1,parseInt(document.getElementById("aciRugCount").value,10)||1),rw=document.getElementById("aciRugWidth").value.trim(),rl=document.getElementById("aciRugLength").value.trim(),ra=Math.max(0.1,num(document.getElementById("aciRugArea").value,1));
-    const rate=posNum(state.rugPrices[rm],20),estPrice=+(ra*rate*rc).toFixed(2);
-    upsertClientRug(c,{label:lbl,material:rm,count:rc,width:rw,length:rl,area:ra,color:col,price:estPrice,photos:JSON.parse(JSON.stringify(curAciPhotos))});
-  }
-  unsavedPhotoIds=[];save();
-  document.getElementById("addClientItemModal").classList.add("hidden");
-  renderClientsList();
-  openClientProfile(c.id);
-  toast(type==="car"?"🚗 Carro adicionado ao cadastro!":"🧶 Tapete adicionado ao cadastro!");
+  if(_savingAci)return;_savingAci=true;
+  try{
+    const cid=document.getElementById("aciClientId").value,type=document.getElementById("aciType").value;
+    const c=state.clients.find(x=>x.id===cid);if(!c)return;
+    preserveLegacyClientItems(c);
+    const col=document.getElementById("aciColor").value.trim();
+    if(type==="car"){
+      const cm=document.getElementById("aciCarModel").value.trim(),csz=document.getElementById("aciCarSize").value||"Médio",pl=document.getElementById("aciCarPlate").value.trim().toUpperCase();
+      if(!cm&&!pl){toast("Informe o modelo ou a placa do carro.");return}
+      const nPl=normPlate(pl),nCm=norm(cm).trim();
+      const ev=c.vehicles.find(v=>(nPl&&normPlate(v.plate)===nPl)||(normPlate(v.plate)===nPl&&norm(v.model).trim()===nCm));
+      if(ev){if(cm)ev.model=cm;if(csz)ev.size=csz;if(col)ev.color=col}
+      else c.vehicles.push({model:cm||"Veículo",size:csz,plate:pl,color:col});
+      if(!c.carModel&&cm)c.carModel=cm;
+      if(!c.plate&&pl)c.plate=pl;
+    }else{
+      const lbl=document.getElementById("aciRugLabel").value.trim(),rm=document.getElementById("aciRugMaterial").value||"comum",rc=Math.max(1,parseInt(document.getElementById("aciRugCount").value,10)||1),rw=document.getElementById("aciRugWidth").value.trim(),rl=document.getElementById("aciRugLength").value.trim(),ra=Math.max(0.1,num(document.getElementById("aciRugArea").value,1));
+      const rate=posNum(state.rugPrices[rm],20),estPrice=+(ra*rate*rc).toFixed(2);
+      upsertClientRug(c,{label:lbl,material:rm,count:rc,width:rw,length:rl,area:ra,color:col,price:estPrice,photos:JSON.parse(JSON.stringify(curAciPhotos))});
+    }
+    unsavedPhotoIds=[];save();
+    document.getElementById("addClientItemModal").classList.add("hidden");
+    renderClientsList();
+    openClientProfile(c.id);
+    toast(type==="car"?"🚗 Carro adicionado ao cadastro!":"🧶 Tapete adicionado ao cadastro!");
+  }finally{_savingAci=false}
 }
 
 function toggleCashMode(){
@@ -2003,7 +2092,7 @@ function renderCashTab(){
   const bm={};
   os.filter(o=>o.paymentStatus==="Pago").forEach(o=>{const m=o.paymentMethod||"Não informada";bm[m]=(bm[m]||0)+posNum(o.totalPrice,0)});
   sl.forEach(s=>{const m=s.paymentMethod||"Não informada";bm[m]=(bm[m]||0)+posNum(s.total,0)});
-  const lowStock=state.products.filter(p=>p.stock!==null&&Number(p.stock)<=3);
+  const lowStock=state.products.filter(p=>p.stock!=null&&Number(p.stock)<=3);
   const mc=Object.entries(bm).map(([m,v])=>'<span class="badge badge-paid">'+esc(m)+': '+brl(v)+'</span>').join(" ");
   const lowStockHtml=lowStock.length?'<div class="dup-alert" style="margin-top:8px;margin-bottom:0;">⚠️ <b>Estoque baixo:</b> '+lowStock.map(p=>esc(p.name)+" ("+p.stock+" un.)").join(" • ")+'</div>':"";
   document.getElementById("cashSummaryBox").innerHTML='<div class="grid-3"><div class="stat-card"><div class="val">'+brl(tp)+'</div><div class="lbl">Recebido</div></div><div class="stat-card"><div class="val" style="color:#f59e0b;">'+brl(pe)+'</div><div class="lbl">A Receber</div></div><div class="stat-card"><div class="val" style="color:#3b82f6;">'+(os.length+sl.length)+'</div><div class="lbl">Atendimentos</div></div></div>'+'<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;"><span class="badge badge-done">🧾 OS Pagas: '+brl(osPaidSum)+'</span><span class="badge badge-sz">🛒 Vendas Balcão: '+brl(qsSum)+'</span>'+mc+'</div>'+lowStockHtml;
@@ -2026,7 +2115,7 @@ function exportBackup(){
     const a=document.createElement("a");a.href=_lastExpUrl;a.download="backup-cidao-"+todayISO()+".json";
     document.body.appendChild(a);try{a.click()}finally{a.remove()}
     toast("💾 Backup baixado!");
-  });
+  }).catch(()=>toast("⚠️ Erro ao gerar backup."));
 }
 function importBackup(ev){
   const f=ev.target.files[0];if(!f)return;
@@ -2092,6 +2181,7 @@ document.addEventListener("keydown",async ev=>{
   else if(!document.getElementById("osModalBackdrop").classList.contains("hidden"))await closeOSModal();
 });
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&session&&isDriveReady())syncGoogleDrive(true)});
+window.addEventListener("online",()=>{if(session&&isDriveReady())syncGoogleDrive(true)});
 
 let _installPrompt=null;
 (function(){

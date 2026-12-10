@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cidao-pwa-v110';
+const CACHE_NAME = 'cidao-pwa-v122';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -41,6 +41,6 @@ self.addEventListener('fetch', e => {
         caches.open(CACHE_NAME).then(ca => ca.put(e.request, cl)).catch(() => {});
       }
       return r;
-    }))
+    }).catch(() => new Response('', { status: 503 })))
   );
 });
