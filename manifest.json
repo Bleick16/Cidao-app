@@ -2,6 +2,8 @@
   "id": "./",
   "name": "Lava Rápido Cidão",
   "short_name": "Cidão Lava",
+  "description": "Gestão de ordens de serviço, clientes, tapetes e caixa do Lava Rápido Cidão",
+  "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
