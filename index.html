@@ -1218,14 +1218,26 @@ async function applyCloudBackup(parsed){
   if(galleryCtx&&!document.getElementById("photoViewerModal").classList.contains("hidden"))renderPhotoViewer();
   if(session)renderAll();
 }
+function formatDriveErr(e){
+  const msg=String((e&&e.message)||e||""),name=String((e&&e.name)||"");
+  if(name==="AbortError")return"Tempo esgotado (internet lenta ou backup grande). Tente novamente.";
+  if(/HTTP\s*(401|403)/i.test(msg))return"Sem permissão no Script. Reimplante como 'Qualquer pessoa' (/exec).";
+  if(/HTTP\s*404/i.test(msg))return"URL do Script não encontrada (404). Confira o link /exec.";
+  if(name==="SyntaxError"||/JSON|Unexpected token/i.test(msg))return"O Script não retornou JSON. Confira se o acesso é 'Qualquer pessoa' e a URL termina em /exec.";
+  if(msg==="busy")return"Google Drive ocupado. Aguarde alguns segundos e tente de novo.";
+  if(msg==="invalid_payload"||msg==="empty_body")return"Backup vazio ou inválido enviado ao Script.";
+  if(/Failed to fetch|NetworkError|Load failed/i.test(msg))return"Falha de rede/CORS. Verifique internet, URL /exec e permissão 'Qualquer pessoa'.";
+  return msg||"Falha desconhecida ao conectar ao Drive.";
+}
 async function syncGoogleDrive(silent=false){
   if(!hasValidDriveUrl()){if(!silent)toast("⚠️ Cole uma URL https:// válida do Google Apps Script.");return}
+  if(/\/dev(?:\?|$)/i.test(gdriveCfg.url)){if(!silent)toast("⚠️ A URL termina em /dev. Use a URL /exec da implantação do Script.");return}
   if(silent&&!gdriveCfg.auto)return;
   if(_driveBusy){if(!silent)toast("⏳ Sincronização já em andamento...");return}
   _driveBusy=true;
   try{
     if(!gdriveCfg.pending){
-      const gr=await fetchWithTimeout(gdriveCfg.url,{cache:"no-store"},12000);
+      const gr=await fetchWithTimeout(gdriveCfg.url,{cache:"no-store",redirect:"follow"},25000);
       if(!gr.ok)throw new Error("HTTP "+gr.status);
       const gd=await gr.json();
       if(gd&&gd.ok&&gd.backup){
@@ -1247,7 +1259,7 @@ async function syncGoogleDrive(silent=false){
     }
     const syncRev=state.rev;
     const payload=await buildFullBackup();
-    const pr=await fetchWithTimeout(gdriveCfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({folderName:"Lava_Rapido_Cidao_Backups",fileName:"cidao_backup.json",payload})},18000);
+    const pr=await fetchWithTimeout(gdriveCfg.url,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({folderName:"Lava_Rapido_Cidao_Backups",fileName:"cidao_backup.json",payload})},45000);
     if(!pr.ok)throw new Error("HTTP "+pr.status);
     const pd=await pr.json();
     if(!pd||pd.ok!==true)throw new Error(pd&&pd.error||"drive_error");
@@ -1259,24 +1271,29 @@ async function syncGoogleDrive(silent=false){
     }
     if(!silent)toast("☁️ Backup salvo no Google Drive!");
   }catch(e){
-    if(!silent)toast("⚠️ Falha ao conectar ao Drive. Fica pendente para tentar de novo.");
+    if(!silent)toast("⚠️ "+formatDriveErr(e));
   }finally{_driveBusy=false}
 }
 async function pullFromGoogleDrive(){
   if(_driveBusy){toast("⏳ Sincronização já em andamento...");return}
   if(!hasValidDriveUrl()){toast("⚠️ Cole uma URL https:// válida do Google Apps Script primeiro.");return}
+  if(/\/dev(?:\?|$)/i.test(gdriveCfg.url)){toast("⚠️ A URL termina em /dev. Use a URL /exec da implantação do Script.");return}
   _driveBusy=true;
   try{
     toast("☁️ Buscando backup no Drive...");
-    const r=await fetchWithTimeout(gdriveCfg.url,{cache:"no-store"},12000);
+    const r=await fetchWithTimeout(gdriveCfg.url,{cache:"no-store",redirect:"follow"},25000);
     if(!r.ok)throw new Error("HTTP "+r.status);
     const d=await r.json();
     if(d&&d.ok&&d.backup){
       await applyCloudBackup(d.backup);
       gdriveCfg.pending=false;gdriveCfg.lastSync=new Date().toISOString();saveDriveCfg();
       toast("✅ Dados restaurados do Google Drive!");
-    }else toast("Nenhum backup encontrado no Drive ainda.");
-  }catch(e){toast("⚠️ Erro ao puxar dados do Drive.")}finally{_driveBusy=false}
+    }else if(d&&(d.error==="folder_not_found"||d.error==="file_not_found")){
+      toast("Nenhum backup encontrado no Drive ainda.");
+    }else{
+      throw new Error((d&&d.error)||"drive_read_error");
+    }
+  }catch(e){toast("⚠️ "+formatDriveErr(e))}finally{_driveBusy=false}
 }
 
 function applySyncPayload(p){
