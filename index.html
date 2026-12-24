@@ -3289,7 +3289,69 @@ document.getElementById("installGuideModal").addEventListener("click",ev=>{if(ev
 document.getElementById("addClientItemModal").addEventListener("click",async ev=>{if(ev.target.id==="addClientItemModal")await closeAddClientItem()});
 document.getElementById("vehicleModal").addEventListener("click",ev=>{if(ev.target.id==="vehicleModal")closeVehicleModal()});
 document.getElementById("vehicleHistoryModal").addEventListener("click",ev=>{if(ev.target.id==="vehicleHistoryModal")closeVehicleHistory()});
+
+const SEED_BATCH_2026_12_24=[{"model": "T-Cross", "color": "Branco", "plate": "DSV9J04", "price": 80, "notes": ""}, {"model": "Tiggo", "color": "Preto", "plate": "TKQ0A95", "price": 90, "notes": "Campininha"}, {"model": "ix35", "color": "Prata", "plate": "GEN2838", "price": 90, "notes": ""}, {"model": "Sentra", "color": "Preto", "plate": "EZK4F07", "price": 80, "notes": ""}, {"model": "Jetta", "color": "Cinza", "plate": "GDS1E56", "price": 80, "notes": ""}, {"model": "HB20", "color": "Branco", "plate": "TAU3696", "price": 70, "notes": ""}, {"model": "Freelander", "color": "Preto", "plate": "EEA8J89", "price": 90, "notes": ""}, {"model": "Voyage", "color": "Preto", "plate": "FLG1761", "price": 80, "notes": ""}, {"model": "BMW", "color": "Preto", "plate": "EEE9162", "price": 80, "notes": ""}, {"model": "Tiggo", "color": "Branco", "plate": "QSV3A98", "price": 90, "notes": ""}, {"model": "Jetta", "color": "Preto", "plate": "STB1F47", "price": 80, "notes": ""}, {"model": "ix35", "color": "Preto", "plate": "EVI1J66", "price": 90, "notes": ""}, {"model": "Basalt", "color": "Cinza", "plate": "TZ06E35", "price": 80, "notes": ""}, {"model": "HB20", "color": "Branco", "plate": "FJL0F89", "price": 70, "notes": ""}, {"model": "Tiggo", "color": "Prata", "plate": "GAP4E14", "price": 90, "notes": ""}, {"model": "Kicks", "color": "Branco", "plate": "TIQ5H35", "price": 80, "notes": ""}, {"model": "Prisma", "color": "Branco", "plate": "FTB2E86", "price": 80, "notes": ""}, {"model": "Compass", "color": "Preto", "plate": "TKM2C95", "price": 90, "notes": ""}, {"model": "Compass", "color": "Cinza", "plate": "TKG5F10", "price": 90, "notes": ""}, {"model": "Kait", "color": "Azul", "plate": "UFG6E57", "price": 75, "notes": ""}, {"model": "Tiguan", "color": "Preto", "plate": "FYW9C65", "price": 90, "notes": ""}, {"model": "Civic", "color": "Branco", "plate": "FTJ5H56", "price": 80, "notes": ""}, {"model": "Mercedes", "color": "Preto", "plate": "EVD7I45", "price": 80, "notes": ""}, {"model": "Polo", "color": "Preto", "plate": "TJR6G21", "price": 70, "notes": ""}, {"model": "Tiggo", "color": "Preto", "plate": "QYK5A83", "price": 90, "notes": ""}, {"model": "Veracruz", "color": "Preto", "plate": "AIF1D31", "price": 90, "notes": ""}, {"model": "Cobalt", "color": "Preto", "plate": "FDF2A76", "price": 80, "notes": ""}, {"model": "City", "color": "Cinza", "plate": "UFA1E00", "price": 70, "notes": ""}];
+function seedVehiclesBatch20261224(){
+  state.seededBatches=state.seededBatches&&typeof state.seededBatches==="object"?state.seededBatches:{};
+  if(state.seededBatches["2026-12-24"])return false;
+  const dt="2026-12-24";
+  state.vehicles=Array.isArray(state.vehicles)?state.vehicles:[];
+  state.orders=Array.isArray(state.orders)?state.orders:[];
+  let changed=false;
+  SEED_BATCH_2026_12_24.forEach(item=>{
+    const npl=normPlate(item.plate);
+    const sz=(typeof findCarInfo==="function"?findCarInfo(item.model).size:"")||"Médio";
+    let veh=state.vehicles.find(v=>normPlate(v.plate)===npl);
+    if(!veh){
+      veh={id:"veh_seed_20261224_"+npl,model:item.model,size:sz,plate:item.plate,color:item.color||"",clientId:null,clientName:"",clientPhone:"",notes:item.notes||"",createdAt:dt,lastSeen:dt};
+      state.vehicles.push(veh);
+      changed=true;
+    }else{
+      if(!veh.model&&item.model){veh.model=item.model;changed=true}
+      if(!veh.color&&item.color){veh.color=item.color;changed=true}
+      if(!veh.notes&&item.notes){veh.notes=item.notes;changed=true}
+      if(!veh.lastSeen||veh.lastSeen<dt){veh.lastSeen=dt;changed=true}
+    }
+    const hasOrd=state.orders.some(o=>o.serviceType==="car"&&o.date===dt&&normPlate(o.carPlate)===npl);
+    if(!hasOrd){
+      state.orders.push({
+        id:"os_seed_20261224_"+npl,
+        clientId:veh.clientId||null,
+        clientCpf:"",
+        date:dt,
+        createdBy:"Sistema",
+        clientName:veh.clientName||"Cliente Balcão",
+        clientPhone:veh.clientPhone||"",
+        serviceType:"car",
+        carModel:item.model,
+        carSize:veh.size||sz,
+        carPlate:item.plate,
+        color:item.color||veh.color||"",
+        rugMaterial:"",
+        rugCount:0,
+        rugWidth:"",
+        rugLength:"",
+        rugArea:0,
+        rugCalcMode:"multiply",
+        extras:[],
+        products:[],
+        photos:[],
+        status:"Entregue",
+        paymentStatus:"Pago",
+        paymentMethod:"Pix",
+        totalPrice:item.price,
+        notes:item.notes?(item.notes+" • Importado da lista de 24/12/2026"):"Importado da lista de 24/12/2026"
+      });
+      changed=true;
+    }
+  });
+  state.seededBatches["2026-12-24"]=true;
+  if(changed&&typeof save==="function")save(true);
+  return changed;
+}
+
 try{seedVehiclesBatch20261223()}catch(e){}
+try{seedVehiclesBatch20261224()}catch(e){}
 </script>
 </body>
 </html>
