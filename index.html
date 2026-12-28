@@ -976,7 +976,7 @@ function upsertVehicleRecord(data){
     if(cleanCn)ex.clientName=cleanCn;
     if(cp)ex.clientPhone=cp;
     if(nt)ex.notes=nt;
-    ex.lastSeen=dt;
+    if(!ex.lastSeen||dt>ex.lastSeen)ex.lastSeen=dt;
     return ex;
   }
   const rec={id:uid("veh"),model:nm||"Veículo",size:sz,plate:pl,color:col,clientId:cid,clientName:cleanCn,clientPhone:cp,notes:nt,createdAt:dt,lastSeen:dt};
@@ -3730,6 +3730,34 @@ function seedVehiclesBatch20261228(){
 }
 
 try{seedVehiclesBatch20261228()}catch(e){}
+
+const SEED_BATCH_2026_12_28_B=[{"model": "L200", "color": "Prata", "plate": "GJL7F40"}, {"model": "Fit", "color": "Cinza", "plate": "FVF2763"}, {"model": "Discovery", "color": "Cinza", "plate": "FXR0H87"}, {"model": "BMW", "color": "Azul", "plate": "SWK6F53"}, {"model": "Range", "color": "Cinza", "plate": "UOF0A65"}, {"model": "Yaris", "color": "Cinza", "plate": "GEW0E25"}, {"model": "T-Cross", "color": "Prata", "plate": "SCZ9D41"}, {"model": "Pajero", "color": "Preto", "plate": "SVQ1I76"}, {"model": "Peugeot 208", "color": "Prata", "plate": "GIX6F51"}, {"model": "Mini", "color": "Preto", "plate": "DUQ9961"}, {"model": "Volvo", "color": "Branco", "plate": "GAA0J86"}, {"model": "Aion", "color": "Azul", "plate": "USA6J12"}, {"model": "Fiesta", "color": "Branco", "plate": "FZX4458"}, {"model": "Kicks", "color": "Prata", "plate": "SWW5G88"}, {"model": "Montana", "color": "Preto", "plate": "GGS7D34"}, {"model": "Kicks", "color": "Cinza", "plate": "STS8B20"}, {"model": "Toro", "color": "Cinza", "plate": "GDS3F83"}, {"model": "Corolla", "color": "Branco", "plate": "SUN3G56"}, {"model": "Onix", "color": "Prata", "plate": "PZJ2729"}, {"model": "Celta", "color": "Prata", "plate": "EGV3278"}, {"model": "Kicks", "color": "Prata", "plate": "CKA0181"}, {"model": "A3", "color": "Preto", "plate": "ETR8B44"}, {"model": "Tiggo", "color": "Cinza", "plate": "UGQ5D62"}, {"model": "Polo", "color": "Branco", "plate": "FCR4C56"}, {"model": "Renegade", "color": "Vinho", "plate": "FYV9H74"}, {"model": "HB20", "color": "Preto", "plate": "GDP6I08"}, {"model": "Livina", "color": "Vermelho", "plate": "EUT0421"}, {"model": "March", "color": "Branco", "plate": "KXJ9744"}, {"model": "Nivus", "color": "Preto", "plate": "SWC9B03"}, {"model": "Siena", "color": "Prata", "plate": "FRJ6478"}, {"model": "Compass", "color": "Prata", "plate": "FJG0D63"}, {"model": "Yaris Cross", "color": "Preto", "plate": "UQM1D49"}];
+function seedVehiclesBatch20261228B(){
+  state.seededBatches=state.seededBatches&&typeof state.seededBatches==="object"?state.seededBatches:{};
+  if(state.seededBatches["2026-12-28b"])return false;
+  const dt="2026-12-28";
+  state.vehicles=Array.isArray(state.vehicles)?state.vehicles:[];
+  let changed=false;
+  SEED_BATCH_2026_12_28_B.forEach(item=>{
+    const npl=normPlate(item.plate);
+    const sz=(typeof findCarInfo==="function"?findCarInfo(item.model).size:"")||"Médio";
+    let veh=state.vehicles.find(v=>normPlate(v.plate)===npl);
+    if(!veh){
+      veh={id:"veh_seed_20261228b_"+npl,model:item.model,size:sz,plate:item.plate,color:item.color||"",clientId:null,clientName:"",clientPhone:"",notes:"",createdAt:dt,lastSeen:dt};
+      state.vehicles.push(veh);
+      changed=true;
+    }else{
+      if(!veh.model&&item.model){veh.model=item.model;changed=true}
+      if(!veh.color&&item.color){veh.color=item.color;changed=true}
+      if(!veh.lastSeen||veh.lastSeen<dt){veh.lastSeen=dt;changed=true}
+    }
+  });
+  state.seededBatches["2026-12-28b"]=true;
+  if(changed&&typeof save==="function")save(true);
+  return changed;
+}
+
+try{seedVehiclesBatch20261228B()}catch(e){}
 </script>
 </body>
 </html>
