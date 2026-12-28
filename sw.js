@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cidao-pwa-v140';
+const CACHE_NAME = 'cidao-pwa-v153';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -20,10 +20,10 @@ self.addEventListener('activate', e => {
 
 function fetchWithTimeout(req, ms) {
   const target = typeof req === 'string' ? req : req.url;
-  if (typeof AbortController === 'undefined') return fetch(target);
+  if (typeof AbortController === 'undefined') return fetch(target, { cache: 'no-cache' });
   const ac = new AbortController();
   const tm = setTimeout(() => ac.abort(), ms);
-  return fetch(target, { signal: ac.signal }).finally(() => clearTimeout(tm));
+  return fetch(target, { signal: ac.signal, cache: 'no-cache' }).finally(() => clearTimeout(tm));
 }
 
 self.addEventListener('fetch', e => {

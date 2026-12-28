@@ -23,7 +23,7 @@ header{background:var(--header-bg);color:#fff;padding:12px 14px;border-bottom:1p
 .brand h1{margin:0;font-size:1.05rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
 .brand small{color:#bfdbfe;font-size:.74rem;display:block}
 .header-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.btn{border:none;border-radius:10px;padding:10px 13px;font-weight:700;font-size:.86rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;color:#fff;background:var(--primary);transition:transform .08s,opacity .15s}
+.btn{border:none;border-radius:10px;padding:10px 13px;font-weight:700;font-size:.86rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;color:#fff;background:var(--primary);transition:transform .08s,opacity .15s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .btn:active{transform:scale(.97)}
 .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .btn-sm{padding:7px 9px;font-size:.76rem;border-radius:8px}
@@ -43,7 +43,7 @@ input,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid va
 input:focus,select:focus{border-color:var(--primary)}
 input[readonly]{opacity:.85}
 .nav-bar{position:fixed;bottom:0;left:0;right:0;background:var(--nav-bg);border-top:1px solid var(--border);display:flex;z-index:50;padding:6px 4px max(6px,env(safe-area-inset-bottom,0px));gap:4px;overflow-x:auto}
-.nav-btn{flex:1;min-width:64px;background:transparent;border:none;color:var(--muted);padding:6px 4px;border-radius:10px;font-size:.7rem;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.nav-btn{flex:1;min-width:64px;background:transparent;border:none;color:var(--muted);padding:6px 4px;border-radius:10px;font-size:.7rem;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .nav-btn.active{background:var(--card2);color:var(--primary)}
 .nav-btn span.ico{font-size:1.1rem}
 .hidden{display:none!important}
@@ -78,7 +78,7 @@ body.light-theme .login-screen{background:radial-gradient(circle at top,#dbeafe 
 .stat-card .val{font-size:1.12rem;font-weight:800;color:#10b981}
 .stat-card .lbl{font-size:.72rem;color:var(--muted)}
 .dropdown-list{background:var(--card);border:1px solid var(--border);border-radius:10px;max-height:185px;overflow-y:auto;margin-top:4px;box-shadow:0 8px 20px rgba(0,0,0,.25)}
-.dropdown-item{padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer;font-size:.86rem;display:flex;justify-content:space-between;align-items:center}
+.dropdown-item{padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer;font-size:.86rem;display:flex;justify-content:space-between;align-items:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .dropdown-item:last-child{border-bottom:none}
 .dropdown-item:hover{background:var(--card2)}
 .photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
@@ -184,8 +184,8 @@ body.light-theme .dup-alert{color:#b91c1c}
     <section id="tabClients" class="hidden">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h2 style="margin:0;">👥 Clientes & Perfis</h2>
-          <button type="button" class="btn btn-sm" onclick="openClientModal()">+ Novo Cliente</button>
+          <h2 style="margin:0;">👥 Clientes & Perfis <span class="badge badge-done" id="clientsCountBadge" style="vertical-align:middle;margin-left:4px;">0</span></h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-warning btn-sm" onclick="openRetentionModal()">🔔 Retorno <span id="retBadgeCli" class="badge" style="background:rgba(0,0,0,.22);color:#fff;margin-left:2px;">0</span></button><button type="button" class="btn btn-sm" onclick="openClientModal()">+ Novo Cliente</button></div>
         </div>
         <input type="text" id="clientSearchInput" placeholder="🔍 Buscar nome, telefone, CPF, placa ou cor..." oninput="debouncedClients()">
       </div>
@@ -196,10 +196,10 @@ body.light-theme .dup-alert{color:#b91c1c}
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
           <div>
-            <h2 style="margin:0;">🚗 Banco de Carros</h2>
+            <h2 style="margin:0;">🚗 Banco de Carros <span class="badge badge-done" id="vehiclesCountBadge" style="vertical-align:middle;margin-left:4px;">0</span></h2>
             <small style="color:var(--muted);">Cadastre carros por modelo e placa mesmo sem cliente vinculado.</small>
           </div>
-          <button type="button" class="btn btn-sm btn-success" onclick="openVehicleModal()">+ Novo Carro</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-warning btn-sm" onclick="openRetentionModal('cars')">🔔 Retorno <span id="retBadgeVeh" class="badge" style="background:rgba(0,0,0,.22);color:#fff;margin-left:2px;">0</span></button><button type="button" class="btn btn-sm btn-success" onclick="openVehicleModal()">+ Novo Carro</button></div>
         </div>
         <input type="text" id="vehSearchInput" placeholder="🔍 Buscar só pela placa ou pelo nome do carro (ex: Onix, ABC-1D23)..." oninput="debouncedVehicles()">
       </div>
@@ -260,6 +260,7 @@ body.light-theme .dup-alert{color:#b91c1c}
           <span id="driveStatusBadge" class="badge">Desconectado</span>
         </div>
         <div style="display:flex;gap:6px;margin-bottom:8px;"><input type="url" id="gdriveUrlInput" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveDriveUrl()"></div>
+        <div id="driveErrorMsg" class="hidden" style="font-size:.78rem;color:var(--danger);background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:7px 9px;margin-bottom:8px;line-height:1.35;"></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-sm" onclick="syncGoogleDrive(false)">🔄 Sincronizar Agora</button>
           <button type="button" class="btn btn-sm btn-ghost" onclick="pullFromGoogleDrive()">⬇️ Puxar do Drive</button>
@@ -372,6 +373,7 @@ body.light-theme .dup-alert{color:#b91c1c}
           <div><label>Área (m²)</label><input type="text" inputmode="decimal" id="osRugArea" value="1" oninput="recalcOS()"></div>
         </div>
         <select id="osRugCalcMode" onchange="recalcOS()"><option value="multiply">Multiplicar m² pela Quantidade de Tapetes</option><option value="total_m2">Área (m²) já é a soma total de todos os tapetes</option></select>
+        <div class="grid-2" style="margin-top:8px;"><div><label>📥 Data de Entrada</label><input type="date" id="osRugEntryDate"></div><div><label>📤 Data de Saída</label><input type="date" id="osRugExitDate"></div></div>
       </div>
     </div>
     <div style="margin-bottom:10px;"><label>Cor do Veículo / Tapete</label><div id="osColorChips" class="chip-row"></div><input type="text" id="osColorInput" placeholder="Ou digite outra cor" style="margin-top:6px;" oninput="renderOSColorChips()"></div>
@@ -583,6 +585,25 @@ body.light-theme .dup-alert{color:#b91c1c}
   </div>
 </div>
 
+<div id="retentionModal" class="modal-backdrop hidden" style="z-index:89;">
+  <div class="modal">
+    <div class="modal-head"><h2 style="margin:0;">🔔 Retorno & Alertas</h2><button type="button" class="btn btn-ghost btn-sm" onclick="closeRetentionModal()">✕</button></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+      <button type="button" id="retTabCars" class="btn btn-sm" onclick="setRetentionTab('cars')">🚗 Carros (<span id="retCountCars">0</span>)</button>
+      <button type="button" id="retTabReadyRugs" class="btn btn-ghost btn-sm" onclick="setRetentionTab('readyRugs')">🧶 Prontos +3d (<span id="retCountReadyRugs">0</span>)</button>
+      <button type="button" id="retTabOldRugs" class="btn btn-ghost btn-sm" onclick="setRetentionTab('oldRugs')">🧶 Tapetes +6m (<span id="retCountOldRugs">0</span>)</button>
+    </div>
+    <div id="retCarsFilterRow" style="display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
+      <span style="font-size:.82rem;color:var(--muted);font-weight:700;">Sem lavar há:</span>
+      <select id="retCarDaysSelect" onchange="renderRetentionModal()" style="width:auto;min-width:130px;padding:7px 10px;">
+        <option value="20">+20 dias</option>
+        <option value="30">+30 dias</option>
+      </select>
+    </div>
+    <div id="retListBody" style="max-height:58vh;overflow:auto;"></div>
+  </div>
+</div>
+
 <div id="vehicleHistoryModal" class="modal-backdrop hidden" style="z-index:88;">
   <div class="modal">
     <div class="modal-head"><h2 id="vhModalTitle" style="margin:0;">📋 Histórico do Carro</h2><button type="button" class="btn btn-ghost btn-sm" onclick="closeVehicleHistory()">✕</button></div>
@@ -681,6 +702,7 @@ function brl(v){return"R$ "+posNum(v,0).toFixed(2).replace(".",",")}
 function todayISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function fmtDateBR(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||""));return m?(m[3]+"/"+m[2]+"/"+m[1]):(iso||"-")}
 function fmtPeriodBR(p){const ym=/^(\d{4})-(\d{2})$/.exec(String(p||""));return ym?(ym[2]+"/"+ym[1]):fmtDateBR(p)}
+function fmtDateShortBR(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||""));return m?(m[3]+"/"+m[2]):(iso||"-")}
 function rugKey(r){const wn=String(r.width||"").trim(),ln=String(r.length||"").trim();return[norm(r.material||"comum").trim(),String(posNum(r.area,1)),wn?String(posNum(wn,0)):"",ln?String(posNum(ln,0)):"",norm(r.color||"").trim(),r.rugCalcMode==="total_m2"?"total":"mul"].join("|")}
 function upsertClientRug(c,r){
   c.rugs=Array.isArray(c.rugs)?c.rugs:[];
@@ -1106,18 +1128,19 @@ function seedVehiclesBatch20261223(){
 }
 
 let gdriveCfg=(()=>{
-  try{return{auto:true,url:"",lastSync:null,pending:false,...JSON.parse(localStorage.getItem(GDRIVE_KEY)||"{}")}}
-  catch(e){return{auto:true,url:"",lastSync:null,pending:false}}
+  try{return{auto:true,url:"",lastSync:null,pending:false,lastError:"",lastErrorAt:null,lastSizeBytes:0,...JSON.parse(localStorage.getItem(GDRIVE_KEY)||"{}")}}
+  catch(e){return{auto:true,url:"",lastSync:null,pending:false,lastError:"",lastErrorAt:null,lastSizeBytes:0}}
 })();
 
 let session=null,curType="car",curCliType="car",curExtras=[],curProds=[],curQS=[],curOSPhotos=[],curCliPhotos=[],curAciPhotos=[],unsavedPhotoIds=[],photoTarget="os",galleryCtx=null;
 let _savingOS=false,_savingQS=false,_savingCli=false,_savingAci=false,_savingVeh=false,_deletingItem=false,_printingOS=false,_uploadingPhoto=false;
-let osLimit=30,cliLimit=30,vehLimit=30,cashLimit=60,carCatLimit=80,_carIdx=null,_carMap=null,_driveTimer=null,_driveBusy=false;
+let osLimit=30,cliLimit=30,vehLimit=30,cashLimit=60,carCatLimit=80,_carIdx=null,_carMap=null,_driveTimer=null,_driveRetryTimer=null,_driveRetryCount=0,_driveBusy=false;
 let _activeTab="tabOS",_dirtyTabs=new Set(["tabOS","tabClients","tabVehicles","tabCash","tabEmployees","tabPrices"]);
 const _osSearchCache=new Map(),_cliSearchCache=new Map(),_vehSearchCache=new Map(),_gridRenderSeq=new Map();
+let _vehOrdIndex=null,_vehByPlate=null,_retDataCache=new Map();
 let _profileSeq=0,_dupT=null,_pST=null,_vehT=null,_vehCarT=null,_vehCliT=null;
 
-function invalidateSearchCaches(){_osSearchCache.clear();_cliSearchCache.clear();_vehSearchCache.clear()}
+function invalidateSearchCaches(){_osSearchCache.clear();_cliSearchCache.clear();_vehSearchCache.clear();_vehOrdIndex=null;_vehByPlate=null;_retDataCache.clear()}
 
 function persistSession(){
   try{if(session)localStorage.setItem(SESSION_KEY,JSON.stringify(session));else localStorage.removeItem(SESSION_KEY)}catch(e){}
@@ -1165,18 +1188,56 @@ async function fetchWithTimeout(url,opts={},ms=12000){
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);
   try{return await fetch(url,{...opts,signal:ac.signal})}finally{clearTimeout(tm)}
 }
+function fmtDriveSize(bytes){
+  const n=Number(bytes)||0;
+  if(n<=0)return"";
+  if(n>=1024*1024)return(n/(1024*1024)).toFixed(1).replace(".",",")+" MB";
+  return Math.max(1,Math.round(n/1024))+" KB";
+}
+function clearDriveRetry(){clearTimeout(_driveRetryTimer);_driveRetryTimer=null;_driveRetryCount=0}
+function scheduleDriveRetry(){
+  if(!isDriveReady()||!gdriveCfg.pending)return;
+  clearTimeout(_driveRetryTimer);
+  const delays=[15000,30000,60000,120000];
+  const waitMs=delays[Math.min(_driveRetryCount,delays.length-1)];
+  _driveRetryCount++;
+  _driveRetryTimer=setTimeout(()=>syncGoogleDrive(true),waitMs);
+}
 function saveDriveCfg(){try{localStorage.setItem(GDRIVE_KEY,JSON.stringify(gdriveCfg))}catch(e){}updateDriveBadge()}
 function hasValidDriveUrl(){gdriveCfg.url=(gdriveCfg.url||"").trim();return Boolean(gdriveCfg.url&&gdriveCfg.url.startsWith("https://"))}
 function isDriveReady(){return Boolean(gdriveCfg.auto&&hasValidDriveUrl())}
 function updateDriveBadge(){
-  const b=document.getElementById("driveStatusBadge");if(!b)return;
-  if(!gdriveCfg.url){b.textContent="Desconectado";b.className="badge";return}
-  if(!hasValidDriveUrl()){b.textContent="URL inválida";b.className="badge badge-unpaid";return}
-  b.textContent=gdriveCfg.pending?"Pendente...":(gdriveCfg.lastSync?"Sincronizado "+new Date(gdriveCfg.lastSync).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"Conectado");
-  b.className="badge "+(gdriveCfg.pending?"badge-wait":"badge-done");
+  const b=document.getElementById("driveStatusBadge"),errEl=document.getElementById("driveErrorMsg");
+  if(b){
+    if(!gdriveCfg.url){b.textContent="Desconectado";b.className="badge"}
+    else if(!hasValidDriveUrl()){b.textContent="URL inválida";b.className="badge badge-unpaid"}
+    else if(/\/dev(?:\?|$)/i.test(gdriveCfg.url)){b.textContent="Use URL /exec";b.className="badge badge-unpaid"}
+    else if(_driveBusy){b.textContent="Sincronizando...";b.className="badge badge-wash"}
+    else if(gdriveCfg.lastError&&gdriveCfg.pending){b.textContent="Erro (tentando...)";b.className="badge badge-unpaid"}
+    else if(gdriveCfg.pending){b.textContent="Pendente...";b.className="badge badge-wait"}
+    else{
+      const hr=gdriveCfg.lastSync?new Date(gdriveCfg.lastSync).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
+      b.textContent=hr?"Sincronizado "+hr:"Conectado";
+      b.className="badge badge-done";
+    }
+  }
+  if(errEl){
+    if(/\/dev(?:\?|$)/i.test(gdriveCfg.url||"")){
+      errEl.textContent="⚠️ A URL termina em /dev. No Google Apps Script, clique em Implantar → Gerenciar implantações e copie a URL que termina em /exec.";
+      errEl.classList.remove("hidden");
+    }else if(gdriveCfg.lastError){
+      const hr=gdriveCfg.lastErrorAt?new Date(gdriveCfg.lastErrorAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
+      const sz=fmtDriveSize(gdriveCfg.lastSizeBytes);
+      errEl.textContent="⚠️ Última falha"+(hr?" ("+hr+")":"")+(sz?" • Backup: "+sz:"")+": "+gdriveCfg.lastError;
+      errEl.classList.remove("hidden");
+    }else{
+      errEl.textContent="";
+      errEl.classList.add("hidden");
+    }
+  }
 }
-function toggleDriveAuto(v){gdriveCfg.auto=v;saveDriveCfg();if(!v){clearTimeout(_driveTimer);return}if(isDriveReady()&&gdriveCfg.pending)scheduleDriveBackup()}
-function saveDriveUrl(){gdriveCfg.url=(document.getElementById("gdriveUrlInput").value||"").trim();saveDriveCfg()}
+function toggleDriveAuto(v){gdriveCfg.auto=v;saveDriveCfg();if(!v){clearTimeout(_driveTimer);clearDriveRetry();return}if(isDriveReady()&&gdriveCfg.pending)scheduleDriveBackup()}
+function saveDriveUrl(){gdriveCfg.url=(document.getElementById("gdriveUrlInput").value||"").trim();gdriveCfg.lastError="";gdriveCfg.lastErrorAt=null;clearDriveRetry();saveDriveCfg();if(isDriveReady()&&gdriveCfg.pending)scheduleDriveBackup()}
 function copyGoogleAppsScript(){
   const code="function jsonOut(obj){return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);}function getLatestFile(folder,fileName){var fl=folder.getFilesByName(fileName);var latest=null,extras=[];while(fl.hasNext()){var cur=fl.next();if(!latest||cur.getLastUpdated().getTime()>latest.getLastUpdated().getTime()){if(latest)extras.push(latest);latest=cur;}else{extras.push(cur);}}return{latest:latest,extras:extras};}function doPost(e){var lock=LockService.getScriptLock();if(!lock.tryLock(15000))return jsonOut({ok:false,error:'busy'});try{if(!e||!e.postData||!e.postData.contents)return jsonOut({ok:false,error:'empty_body'});var b=JSON.parse(e.postData.contents);if(!b||typeof b.payload!=='string'||!b.payload.trim())return jsonOut({ok:false,error:'invalid_payload'});JSON.parse(b.payload);var folderName=String(b.folderName||'Lava_Rapido_Cidao_Backups').trim()||'Lava_Rapido_Cidao_Backups';var fileName=String(b.fileName||'cidao_backup.json').trim()||'cidao_backup.json';var fs=DriveApp.getFoldersByName(folderName);var f=fs.hasNext()?fs.next():DriveApp.createFolder(folderName);var res=getLatestFile(f,fileName);if(res.latest){res.latest.setContent(b.payload);for(var i=0;i<res.extras.length;i++){try{res.extras[i].setTrashed(true);}catch(_){}}}else{f.createFile(fileName,b.payload,MimeType.PLAIN_TEXT);}return jsonOut({ok:true});}catch(err){return jsonOut({ok:false,error:String(err&&err.message||err)});}finally{try{lock.releaseLock();}catch(_){}}}function doGet(e){try{var p=(e&&e.parameter)||{};var folderName=String(p.folderName||'Lava_Rapido_Cidao_Backups').trim()||'Lava_Rapido_Cidao_Backups';var fileName=String(p.fileName||'cidao_backup.json').trim()||'cidao_backup.json';var fs=DriveApp.getFoldersByName(folderName);if(!fs.hasNext())return jsonOut({ok:false,error:'folder_not_found'});var res=getLatestFile(fs.next(),fileName);if(!res.latest)return jsonOut({ok:false,error:'file_not_found'});return jsonOut({ok:true,backup:JSON.parse(res.latest.getBlob().getDataAsString())});}catch(err){return jsonOut({ok:false,error:String(err&&err.message||err)});}}";
   copyTextSafe(code,"📋 Script copiado! Cole no script.google.com");
@@ -1209,7 +1270,7 @@ async function applyCloudBackup(parsed){
     await putPhotosBatch(Object.entries(parsed.photos));
   }
   buildCarIdx();save(false);
-  gdriveCfg.pending=false;saveDriveCfg();
+  clearDriveRetry();gdriveCfg.pending=false;gdriveCfg.lastError="";gdriveCfg.lastErrorAt=null;saveDriveCfg();
   await pruneOrphanPhotos();
   if(session&&session.role==="employee"){
     const f=findEmployeeByLogin(session.username);
@@ -1235,6 +1296,8 @@ async function syncGoogleDrive(silent=false){
   if(silent&&!gdriveCfg.auto)return;
   if(_driveBusy){if(!silent)toast("⏳ Sincronização já em andamento...");return}
   _driveBusy=true;
+  clearTimeout(_driveTimer);
+  updateDriveBadge();
   try{
     if(!gdriveCfg.pending){
       const gr=await fetchWithTimeout(gdriveCfg.url,{cache:"no-store",redirect:"follow"},25000);
@@ -1244,12 +1307,14 @@ async function syncGoogleDrive(silent=false){
         const cloudRev=Number(gd.backup.rev||0),localRev=Number(state.rev||0);
         if(cloudRev>localRev){
           await applyCloudBackup(gd.backup);
-          gdriveCfg.lastSync=new Date().toISOString();saveDriveCfg();
+          clearDriveRetry();
+          gdriveCfg.lastError="";gdriveCfg.lastErrorAt=null;gdriveCfg.lastSync=new Date().toISOString();saveDriveCfg();
           if(!silent)toast("☁️ Atualizado do Google Drive!");
           return;
         }
         if(cloudRev===localRev){
-          gdriveCfg.lastSync=new Date().toISOString();saveDriveCfg();
+          clearDriveRetry();
+          gdriveCfg.lastError="";gdriveCfg.lastErrorAt=null;gdriveCfg.lastSync=new Date().toISOString();saveDriveCfg();
           if(!silent)toast("☁️ Tudo já está sincronizado!");
           return;
         }
@@ -1259,20 +1324,29 @@ async function syncGoogleDrive(silent=false){
     }
     const syncRev=state.rev;
     const payload=await buildFullBackup();
-    const pr=await fetchWithTimeout(gdriveCfg.url,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({folderName:"Lava_Rapido_Cidao_Backups",fileName:"cidao_backup.json",payload})},45000);
+    const bodyStr=JSON.stringify({folderName:"Lava_Rapido_Cidao_Backups",fileName:"cidao_backup.json",payload});
+    gdriveCfg.lastSizeBytes=bodyStr.length;
+    const pr=await fetchWithTimeout(gdriveCfg.url,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:bodyStr},60000);
     if(!pr.ok)throw new Error("HTTP "+pr.status);
     const pd=await pr.json();
     if(!pd||pd.ok!==true)throw new Error(pd&&pd.error||"drive_error");
+    clearDriveRetry();
+    gdriveCfg.lastError="";gdriveCfg.lastErrorAt=null;
     if(state.rev===syncRev){
-      gdriveCfg.pending=false;gdriveCfg.lastSync=new Date().toISOString();saveDriveCfg();
+      clearDriveRetry();gdriveCfg.pending=false;gdriveCfg.lastError="";gdriveCfg.lastErrorAt=null;gdriveCfg.lastSync=new Date().toISOString();saveDriveCfg();
     }else{
       gdriveCfg.lastSync=new Date().toISOString();saveDriveCfg();
       if(isDriveReady())scheduleDriveBackup();
     }
     if(!silent)toast("☁️ Backup salvo no Google Drive!");
   }catch(e){
-    if(!silent)toast("⚠️ "+formatDriveErr(e));
-  }finally{_driveBusy=false}
+    const errTxt=formatDriveErr(e);
+    gdriveCfg.lastError=errTxt;
+    gdriveCfg.lastErrorAt=new Date().toISOString();
+    saveDriveCfg();
+    if(isDriveReady()&&gdriveCfg.pending)scheduleDriveRetry();
+    if(!silent)toast("⚠️ "+errTxt);
+  }finally{_driveBusy=false;updateDriveBadge()}
 }
 async function pullFromGoogleDrive(){
   if(_driveBusy){toast("⏳ Sincronização já em andamento...");return}
@@ -1385,10 +1459,10 @@ async function loginEmployee(){
   _loggingIn=true;
   try{
     let f=findEmployeeByLogin(u);
-    if(!f&&hasValidDriveUrl()){
+    if(!f&&hasValidDriveUrl()&&!/\/dev(?:\?|$)/i.test(gdriveCfg.url)){
       try{
         toast("☁️ Buscando equipe no Google Drive...");
-        const r=await fetchWithTimeout(gdriveCfg.url,{cache:"no-store"},12000);
+        const r=await fetchWithTimeout(gdriveCfg.url,{cache:"no-store",redirect:"follow"},25000);
         if(r.ok){const d=await r.json();if(d&&d.ok&&d.backup){await applyCloudBackup(d.backup);f=findEmployeeByLogin(u)}}
       }catch(e){}
     }
@@ -1405,12 +1479,13 @@ function loginManager(){
 }
 function clearSearchTimers(){clearTimeout(_cST);clearTimeout(_mST);clearTimeout(_pST);clearTimeout(_ccModT);clearTimeout(_clT);clearTimeout(_osT);clearTimeout(_ccT);clearTimeout(_aciCarT);clearTimeout(_dupT);clearTimeout(_vehT);clearTimeout(_vehCarT);clearTimeout(_vehCliT)}
 function closeAllModals(){
-  ["confirmModal","fullPhotoModal","addClientItemModal","vehicleHistoryModal","vehicleModal","installGuideModal","photoViewerModal","clientProfileModal","clientModal","quickSaleModal","osModalBackdrop"].forEach(id=>document.getElementById(id)?.classList.add("hidden"));
+  ["confirmModal","fullPhotoModal","addClientItemModal","retentionModal","vehicleHistoryModal","vehicleModal","installGuideModal","photoViewerModal","clientProfileModal","clientModal","quickSaleModal","osModalBackdrop"].forEach(id=>document.getElementById(id)?.classList.add("hidden"));
   galleryCtx=null;_confirmCb=null;_profileSeq++;
   const fpi=document.getElementById("fullPhotoImg");if(fpi)fpi.src="";
 }
 function logout(){
   clearSearchTimers();closeAllModals();cleanupUnsavedPhotos();
+  clearDriveRetry();
   if(isDriveReady()&&gdriveCfg.pending){clearTimeout(_driveTimer);syncGoogleDrive(true)}
   session=null;persistSession();_activeTab="tabOS";
   document.getElementById("appMain").classList.add("hidden");
@@ -1776,6 +1851,8 @@ function openOSModal(id=null){
   document.getElementById("osRugLength").value="";
   document.getElementById("osRugArea").value="1";
   document.getElementById("osRugCalcMode").value="multiply";
+  document.getElementById("osRugEntryDate").value=todayISO();
+  document.getElementById("osRugExitDate").value="";
   document.getElementById("osColorInput").value="";
   document.getElementById("osStatus").value="Aguardando";
   document.getElementById("osPaymentStatus").value="Pendente";
@@ -1800,6 +1877,8 @@ function openOSModal(id=null){
       document.getElementById("osRugLength").value=o.rugLength||"";
       document.getElementById("osRugArea").value=o.rugArea||1;
       document.getElementById("osRugCalcMode").value=o.rugCalcMode||"multiply";
+      document.getElementById("osRugEntryDate").value=o.rugEntryDate||o.date||todayISO();
+      document.getElementById("osRugExitDate").value=o.rugExitDate||"";
     }else{
       document.getElementById("osCarModel").value=o.carModel||"";
       document.getElementById("osCarSize").value=o.carSize||"Médio";
@@ -1998,8 +2077,15 @@ function findRegisteredVehicles(queryRaw,mode="all",limit=10){
   const qPlate=normPlate(queryRaw).trim(),qText=norm(queryRaw).trim();
   if(!qPlate&&!qText)return[];
   const out=[];
-  for(let i=0;i<(state.vehicles||[]).length&&out.length<limit;i++){
-    const v=state.vehicles[i];
+  let exactId=null;
+  if(qPlate&&qPlate.length>=7){
+    const ex=getVehicleByPlate(qPlate);
+    if(ex){out.push(ex);exactId=ex.id}
+  }
+  const list=state.vehicles||[];
+  for(let i=0;i<list.length&&out.length<limit;i++){
+    const v=list[i];
+    if(exactId&&v.id===exactId)continue;
     if(mode==="plate"){
       if(qPlate&&normPlate(v.plate).includes(qPlate))out.push(v);
     }else if(mode==="model"){
@@ -2144,6 +2230,9 @@ function saveOS(){
           rl=curType==="rug"?document.getElementById("osRugLength").value.trim():"",
           ra=curType==="rug"?Math.max(0.1,num(document.getElementById("osRugArea").value,1)):0,
           rcm=curType==="rug"?(document.getElementById("osRugCalcMode").value||"multiply"):"multiply",
+          rEnt=curType==="rug"?(document.getElementById("osRugEntryDate").value||(ex?(ex.rugEntryDate||ex.date):todayISO())||todayISO()):"",
+          rExtRaw=curType==="rug"?(document.getElementById("osRugExitDate").value||""):"",
+          rExt=curType==="rug"?(rExtRaw||(document.getElementById("osStatus").value==="Entregue"?todayISO():"")):"",
           st=document.getElementById("osStatus").value,
           ps=document.getElementById("osPaymentStatus").value,
           pm=document.getElementById("osPaymentMethod").value,
@@ -2202,7 +2291,7 @@ function saveOS(){
       upsertVehicleRecord({model:cm,size:csz||"Médio",plate:pl,color:col,clientId:linkedClientId,clientName:isBalcaoOS?"":cn,clientPhone:isBalcaoOS?"":cp,date:ex?ex.date:todayISO()});
     }
     const savedPhotos=JSON.parse(JSON.stringify(curOSPhotos));
-    const obj={id:ex?ex.id:uid("os"),clientId:linkedClientId,clientCpf:linkedClientCpf||(ex?ex.clientCpf||"":"") ,date:ex?ex.date:todayISO(),createdBy:ex?ex.createdBy:(session?session.name:"Equipe"),clientName:cn,clientPhone:cp,serviceType:curType,carModel:cm,carSize:csz,carPlate:pl,color:col,rugMaterial:rm,rugCount:rc,rugWidth:rw,rugLength:rl,rugArea:ra,rugCalcMode:rcm,extras:curType==="car"?[...curExtras]:[],products:JSON.parse(JSON.stringify(curProds)),photos:savedPhotos,status:st,paymentStatus:ps,paymentMethod:pm,totalPrice:tp,notes:nt};
+    const obj={id:ex?ex.id:uid("os"),clientId:linkedClientId,clientCpf:linkedClientCpf||(ex?ex.clientCpf||"":"") ,date:curType==="rug"?rEnt:(ex?ex.date:todayISO()),createdBy:ex?ex.createdBy:(session?session.name:"Equipe"),clientName:cn,clientPhone:cp,serviceType:curType,carModel:cm,carSize:csz,carPlate:pl,color:col,rugMaterial:rm,rugCount:rc,rugWidth:rw,rugLength:rl,rugArea:ra,rugCalcMode:rcm,rugEntryDate:rEnt,rugExitDate:rExt,extras:curType==="car"?[...curExtras]:[],products:JSON.parse(JSON.stringify(curProds)),photos:savedPhotos,status:st,paymentStatus:ps,paymentMethod:pm,totalPrice:tp,notes:nt};
     const exIdx=ex?state.orders.findIndex(o=>o.id===ex.id):-1;
     if(exIdx>=0)state.orders[exIdx]=obj;
     else state.orders.unshift(obj);
@@ -2214,7 +2303,7 @@ function saveOS(){
   }finally{_savingOS=false}
 }
 
-function advanceOS(id){const o=state.orders.find(x=>x.id===id);if(!o)return;const f=["Aguardando","Lavando","Pronto","Entregue"];o.status=f[(f.indexOf(o.status)+1)%f.length];save();renderAll();toast("Status: "+o.status)}
+function advanceOS(id){const o=state.orders.find(x=>x.id===id);if(!o)return;const f=["Aguardando","Lavando","Pronto","Entregue"];o.status=f[(f.indexOf(o.status)+1)%f.length];if(o.serviceType==="rug"){if(!o.rugEntryDate)o.rugEntryDate=o.date||todayISO();if(o.status==="Entregue"&&!o.rugExitDate)o.rugExitDate=todayISO()}save();renderAll();toast("Status: "+o.status)}
 function togglePaid(id){const o=state.orders.find(x=>x.id===id);if(!o)return;o.paymentStatus=o.paymentStatus==="Pago"?"Pendente":"Pago";save();renderAll();toast("Pagamento: "+o.paymentStatus)}
 function delOS(id){
   if(!isAdmin()||_deletingItem)return;
@@ -2234,7 +2323,8 @@ function waOS(id){
   const o=state.orders.find(x=>x.id===id);if(!o)return;
   const ph=formatWAPhone(o.clientPhone),totM2=calcRugTotalM2(o),rc=Math.max(1,parseInt(o.rugCount,10)||1),stTxt=String(o.status||"Aguardando").toUpperCase();
   const it=o.serviceType==="rug"?(rc+" tapete(s) ("+totM2+" m²"+(o.rugCalcMode==="total_m2"?" área total":"")+")"):("veículo *"+(o.carModel||"carro")+"* "+(o.carPlate?"("+o.carPlate+")":""));
-  const msg="Olá *"+(o.clientName||"Cliente")+"*! 🚿\n\nSeu "+it+(o.color?" ("+o.color+")":"")+" está *"+stTxt+"* no *Lava Rápido Cidão*!\n\n💰 Total: *"+brl(o.totalPrice)+"* ("+(o.paymentStatus||"Pendente")+")";
+  const rugDatesTxt=o.serviceType==="rug"?("\n📥 Entrada: "+fmtDateBR(o.rugEntryDate||o.date)+(o.rugExitDate?" • 📤 Saída: "+fmtDateBR(o.rugExitDate):"")):"";
+  const msg="Olá *"+(o.clientName||"Cliente")+"*! 🚿\n\nSeu "+it+(o.color?" ("+o.color+")":"")+" está *"+stTxt+"* no *Lava Rápido Cidão*!"+rugDatesTxt+"\n\n💰 Total: *"+brl(o.totalPrice)+"* ("+(o.paymentStatus||"Pendente")+")";
   window.open((ph?"https://wa.me/"+ph+"?text=":"https://wa.me/?text=")+encodeURIComponent(msg),"_blank","noopener,noreferrer");
 }
 function printOS(id){
@@ -2244,7 +2334,7 @@ function printOS(id){
     const w=window.open("","_blank","width=340,height=600");
     if(!w){toast("Permita pop-ups para imprimir.");return}
     const totM2=calcRugTotalM2(o),dims=(o.rugWidth&&o.rugLength)?(" ("+o.rugWidth+"m x "+o.rugLength+"m)"):"",srv=o.serviceType==="rug"?("Tapete(s): "+(Math.max(1,parseInt(o.rugCount,10)||1))+" un. ["+(o.rugMaterial||"comum")+"] • "+totM2+" m²"+dims+(o.rugCalcMode==="total_m2"?" [total m²]":"")):("Veículo: "+(o.carModel||"-")+" ("+(o.carSize||"Médio")+") | Placa: "+(o.carPlate||"-")),ext=(o.extras&&o.extras.length)?("Adicionais: "+o.extras.map(k=>esc(EXTRA_LABELS[k]||k)).join(", ")):"",pr=(o.products||[]).map(p=>(Math.max(1,parseInt(p.qty,10)||1))+"x "+esc(p.name)+" - "+brl((Math.max(1,parseInt(p.qty,10)||1))*posNum(p.unitPrice,0))).join("<br>"),payBadge=o.paymentStatus==="Pago"?"[PAGO]":"[PENDENTE]";
-    w.document.write("<!DOCTYPE html><html lang='pt-BR'><head><meta charset='UTF-8'><title>OS 80mm</title><style>body{font-family:monospace;width:270px;margin:0 auto;font-size:12px}h2{text-align:center;margin:4px 0}hr{border:none;border-top:1px dashed #000}</style></head><body><h2>LAVA RÁPIDO CIDÃO</h2><hr><div><b>Data:</b> "+esc(fmtDateBR(o.date))+"</div><div><b>Atendente:</b> "+esc(o.createdBy||"-")+"</div><div><b>Cliente:</b> "+esc(o.clientName)+"</div>"+(o.clientPhone?"<div><b>Fone:</b> "+esc(o.clientPhone)+"</div>":"")+"<div><b>"+esc(srv)+"</b></div>"+(o.color?"<div><b>Cor:</b> "+esc(o.color)+"</div>":"")+(ext?"<div><b>"+ext+"</b></div>":"")+(o.notes?"<div><b>Obs:</b> "+esc(o.notes)+"</div>":"")+(pr?"<hr>"+pr:"")+"<hr><div style='font-size:15px'><b>TOTAL: "+brl(o.totalPrice)+" "+payBadge+"</b></div><div>"+esc(o.status)+" | "+esc(o.paymentStatus)+" ("+esc(o.paymentMethod||"Não informada")+")</div><script>window.onload=function(){window.focus();setTimeout(function(){window.print()},100);}<"+"/script></body></html>");
+    w.document.write("<!DOCTYPE html><html lang='pt-BR'><head><meta charset='UTF-8'><title>OS 80mm</title><style>body{font-family:monospace;width:270px;margin:0 auto;font-size:12px}h2{text-align:center;margin:4px 0}hr{border:none;border-top:1px dashed #000}</style></head><body><h2>LAVA RÁPIDO CIDÃO</h2><hr><div><b>Data:</b> "+esc(fmtDateBR(o.date))+"</div>"+(o.serviceType==="rug"?"<div><b>Entrada:</b> "+esc(fmtDateBR(o.rugEntryDate||o.date))+" | <b>Saída:</b> "+esc(o.rugExitDate?fmtDateBR(o.rugExitDate):"Em aberto")+"</div>":"")+"<div><b>Atendente:</b> "+esc(o.createdBy||"-")+"</div><div><b>Cliente:</b> "+esc(o.clientName)+"</div>"+(o.clientPhone?"<div><b>Fone:</b> "+esc(o.clientPhone)+"</div>":"")+"<div><b>"+esc(srv)+"</b></div>"+(o.color?"<div><b>Cor:</b> "+esc(o.color)+"</div>":"")+(ext?"<div><b>"+ext+"</b></div>":"")+(o.notes?"<div><b>Obs:</b> "+esc(o.notes)+"</div>":"")+(pr?"<hr>"+pr:"")+"<hr><div style='font-size:15px'><b>TOTAL: "+brl(o.totalPrice)+" "+payBadge+"</b></div><div>"+esc(o.status)+" | "+esc(o.paymentStatus)+" ("+esc(o.paymentMethod||"Não informada")+")</div><script>window.onload=function(){window.focus();setTimeout(function(){window.print()},100);}<"+"/script></body></html>");
     w.document.close();
   }finally{setTimeout(()=>{_printingOS=false},150)}
 }
@@ -2255,7 +2345,7 @@ function printOSA4(id){
     const w=window.open("","_blank","width=780,height=900");
     if(!w){toast("Permita pop-ups para imprimir A4.");return}
     const totM2=calcRugTotalM2(o),dims=(o.rugWidth&&o.rugLength)?(" ("+o.rugWidth+"m × "+o.rugLength+"m)"):"",srv=o.serviceType==="rug"?("Tapete(s): "+(Math.max(1,parseInt(o.rugCount,10)||1))+" un. • Material: "+(o.rugMaterial||"comum")+" • Área: "+totM2+" m²"+dims+(o.rugCalcMode==="total_m2"?" (soma total)":"")):("Veículo: "+(o.carModel||"-")+" ("+(o.carSize||"Médio")+") • Placa: "+(o.carPlate||"-")),ext=(o.extras&&o.extras.length)?o.extras.map(k=>esc(EXTRA_LABELS[k]||k)).join(", "):"Nenhum",prRows=(o.products||[]).map(p=>{const q=Math.max(1,parseInt(p.qty,10)||1);return"<tr><td>"+q+"x "+esc(p.name)+"</td><td style='text-align:right'>"+brl(q*posNum(p.unitPrice,0))+"</td></tr>"}).join("");
-    w.document.write("<!DOCTYPE html><html lang='pt-BR'><head><meta charset='UTF-8'><title>Comprovante A4</title><style>body{font-family:Arial,sans-serif;max-width:720px;margin:24px auto;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccc;padding:8px;font-size:13px}.tot{font-size:18px;font-weight:800;margin-top:14px;text-align:right}</style></head><body><h1>Lava Rápido Cidão</h1><div>Comprovante de Serviço • Data: "+esc(fmtDateBR(o.date))+" • Atendente: "+esc(o.createdBy||"-")+"</div><hr><div><b>Cliente:</b> "+esc(o.clientName)+(o.clientPhone?" • <b>Fone:</b> "+esc(o.clientPhone):"")+"</div><div><b>Serviço:</b> "+esc(srv)+"</div>"+(o.color?"<div><b>Cor:</b> "+esc(o.color)+"</div>":"")+(o.serviceType==="car"||(o.extras&&o.extras.length)?"<div><b>Adicionais:</b> "+ext+"</div>":"")+(o.notes?"<div><b>Observações:</b> "+esc(o.notes)+"</div>":"")+(prRows?"<table><thead><tr><th>Produto / Item</th><th style='text-align:right'>Valor</th></tr></thead><tbody>"+prRows+"</tbody></table>":"")+"<div class='tot'>TOTAL: "+brl(o.totalPrice)+" — "+esc(o.paymentStatus)+" ("+esc(o.paymentMethod||"Não informada")+")</div><div>Status da OS: <b>"+esc(o.status)+"</b></div><script>window.onload=function(){window.focus();setTimeout(function(){window.print()},100);}<"+"/script></body></html>");
+    w.document.write("<!DOCTYPE html><html lang='pt-BR'><head><meta charset='UTF-8'><title>Comprovante A4</title><style>body{font-family:Arial,sans-serif;max-width:720px;margin:24px auto;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccc;padding:8px;font-size:13px}.tot{font-size:18px;font-weight:800;margin-top:14px;text-align:right}</style></head><body><h1>Lava Rápido Cidão</h1><div>Comprovante de Serviço • Data: "+esc(fmtDateBR(o.date))+" • Atendente: "+esc(o.createdBy||"-")+"</div><hr><div><b>Cliente:</b> "+esc(o.clientName)+(o.clientPhone?" • <b>Fone:</b> "+esc(o.clientPhone):"")+"</div><div><b>Serviço:</b> "+esc(srv)+"</div>"+(o.serviceType==="rug"?"<div><b>Entrada:</b> "+esc(fmtDateBR(o.rugEntryDate||o.date))+" • <b>Saída:</b> "+esc(o.rugExitDate?fmtDateBR(o.rugExitDate):"Em aberto")+"</div>":"")+""+(o.color?"<div><b>Cor:</b> "+esc(o.color)+"</div>":"")+(o.serviceType==="car"||(o.extras&&o.extras.length)?"<div><b>Adicionais:</b> "+ext+"</div>":"")+(o.notes?"<div><b>Observações:</b> "+esc(o.notes)+"</div>":"")+(prRows?"<table><thead><tr><th>Produto / Item</th><th style='text-align:right'>Valor</th></tr></thead><tbody>"+prRows+"</tbody></table>":"")+"<div class='tot'>TOTAL: "+brl(o.totalPrice)+" — "+esc(o.paymentStatus)+" ("+esc(o.paymentMethod||"Não informada")+")</div><div>Status da OS: <b>"+esc(o.status)+"</b></div><script>window.onload=function(){window.focus();setTimeout(function(){window.print()},100);}<"+"/script></body></html>");
     w.document.close();
   }finally{setTimeout(()=>{_printingOS=false},150)}
 }
@@ -2285,7 +2375,7 @@ function renderOSList(){
   sl.forEach(o=>{
     const totM2=calcRugTotalM2(o),rc=Math.max(1,parseInt(o.rugCount,10)||1),tt=o.serviceType==="rug"?("🧶 "+rc+" tapete(s) • "+totM2+" m²"):("🚗 "+(o.carModel||"Veículo")+(o.carPlate?" • "+o.carPlate:"")),sc=o.status==="Aguardando"?"badge-wait":o.status==="Lavando"?"badge-wash":"badge-done",pc=(o.photos||[]).length,d=document.createElement("div");
     d.className="os-item";
-    d.innerHTML='<div class="os-top"><div><div class="os-title">'+esc(tt)+(o.serviceType==="car"&&o.carSize?' <span class="badge badge-sz">'+esc(o.carSize)+'</span>':"")+'</div><div class="os-sub">👤 '+esc(o.clientName)+(o.color?" • 🎨 "+esc(o.color):"")+' • 👷 '+esc(o.createdBy||"-")+'</div></div><div style="text-align:right;"><div style="font-weight:800;color:#10b981;">'+brl(o.totalPrice)+'</div><span class="badge '+sc+'">'+esc(o.status)+'</span> <span class="badge '+(o.paymentStatus==="Pago"?"badge-paid":"badge-unpaid")+'">'+esc(o.paymentStatus)+'</span></div></div><div class="os-actions"><button type="button" class="btn btn-sm" data-act="status" data-id="'+esc(o.id)+'">⏭️ Status</button><button type="button" class="btn btn-ghost btn-sm" data-act="paid" data-id="'+esc(o.id)+'">💵 '+(o.paymentStatus==="Pago"?"Pendente":"Baixa Pago")+'</button><button type="button" class="btn btn-success btn-sm" data-act="wa" data-id="'+esc(o.id)+'">📲 WhatsApp</button><button type="button" class="btn btn-ghost btn-sm" data-act="print" data-id="'+esc(o.id)+'">🖨️ 80mm</button><button type="button" class="btn btn-ghost btn-sm" data-act="a4" data-id="'+esc(o.id)+'">📄 A4</button><button type="button" class="btn btn-ghost btn-sm" data-act="photos" data-id="'+esc(o.id)+'">📸 Fotos ('+pc+')</button><button type="button" class="btn btn-ghost btn-sm" data-act="edit" data-id="'+esc(o.id)+'">✏️</button>'+(admin?'<button type="button" class="btn btn-danger btn-sm" data-act="del" data-id="'+esc(o.id)+'">🗑️</button>':"")+'</div>';
+    d.innerHTML='<div class="os-top"><div><div class="os-title">'+esc(tt)+(o.serviceType==="rug"?(' <span class="badge badge-sz" style="font-size:.7rem;vertical-align:middle;">📅 '+esc(fmtDateShortBR(o.rugEntryDate||o.date))+' → '+(o.rugExitDate?esc(fmtDateShortBR(o.rugExitDate)):"Em aberto")+'</span>'):"")+(o.serviceType==="car"&&o.carSize?' <span class="badge badge-sz">'+esc(o.carSize)+'</span>':"")+'</div><div class="os-sub">👤 '+esc(o.clientName)+(o.color?" • 🎨 "+esc(o.color):"")+' • 👷 '+esc(o.createdBy||"-")+'</div></div><div style="text-align:right;"><div style="font-weight:800;color:#10b981;">'+brl(o.totalPrice)+'</div><span class="badge '+sc+'">'+esc(o.status)+'</span> <span class="badge '+(o.paymentStatus==="Pago"?"badge-paid":"badge-unpaid")+'">'+esc(o.paymentStatus)+'</span></div></div><div class="os-actions"><button type="button" class="btn btn-sm" data-act="status" data-id="'+esc(o.id)+'">⏭️ Status</button><button type="button" class="btn btn-ghost btn-sm" data-act="paid" data-id="'+esc(o.id)+'">💵 '+(o.paymentStatus==="Pago"?"Pendente":"Baixa Pago")+'</button><button type="button" class="btn btn-success btn-sm" data-act="wa" data-id="'+esc(o.id)+'">📲 WhatsApp</button><button type="button" class="btn btn-ghost btn-sm" data-act="print" data-id="'+esc(o.id)+'">🖨️ 80mm</button><button type="button" class="btn btn-ghost btn-sm" data-act="a4" data-id="'+esc(o.id)+'">📄 A4</button><button type="button" class="btn btn-ghost btn-sm" data-act="photos" data-id="'+esc(o.id)+'">📸 Fotos ('+pc+')</button><button type="button" class="btn btn-ghost btn-sm" data-act="edit" data-id="'+esc(o.id)+'">✏️</button>'+(admin?'<button type="button" class="btn btn-danger btn-sm" data-act="del" data-id="'+esc(o.id)+'">🗑️</button>':"")+'</div>';
     fg.appendChild(d);
   });
   if(fl.length>osLimit){
@@ -2313,7 +2403,9 @@ function renderQS(){
   document.getElementById("qsTotalInput").value=round2(t).toFixed(2);
 }
 function saveQS(){
-  if(_savingQS||!curQS.length)return;_savingQS=true;
+  if(_savingQS)return;
+  if(!curQS.length){toast("Adicione pelo menos 1 produto à venda.");return}
+  _savingQS=true;
   try{
     reconcileStock([],curQS);
     const t=round2(curQS.reduce((s,i)=>s+i.qty*i.unitPrice,0));
@@ -2411,6 +2503,9 @@ function debouncedClients(){clearTimeout(_clT);_clT=setTimeout(()=>{if(!(documen
 function renderClientsList(){
   const q=normPlate(document.getElementById("clientSearchInput").value||"").trim(),yr=todayISO().slice(0,4);
   const l=q?state.clients.filter(c=>getClientSearchStr(c).includes(q)):state.clients;
+  const cliBadge=document.getElementById("clientsCountBadge");
+  if(cliBadge){const tot=state.clients.length;cliBadge.textContent=q?(l.length+" de "+tot):(tot+(tot===1?" cliente":" clientes"))}
+  if(typeof updateRetentionBadges==="function")updateRetentionBadges();
   const box=document.getElementById("clientListContainer");
   if(!l.length){box.innerHTML='<div class="card">Nenhum cliente encontrado.</div>';return}
 
@@ -2419,7 +2514,7 @@ function renderClientsList(){
     const o=state.orders[i];
     if(!String(o.date||"").startsWith(yr))continue;
     const oid=o.id||i;
-    if(o.clientId){let s=yrById.get(o.clientId);if(!s){s=new Set();yrById.set(o.clientId,s)}s.add(oid)}
+    if(o.clientId){let s=yrById.get(o.clientId);if(!s){s=new Set();yrById.set(o.clientId,s)}s.add(oid);continue}
     const oCpf=onlyDigits(o.clientCpf);
     if(oCpf){let s=yrByCpf.get(oCpf);if(!s){s=new Set();yrByCpf.set(oCpf,s)}s.add(oid)}
     const op=normPlate(o.carPlate);
@@ -2591,6 +2686,7 @@ async function openClientProfile(id){
   };
   if(c.serviceType==="car")addCar(c.carModel,c.carSize,c.plate,c.color);
   (c.vehicles||[]).forEach(v=>addCar(v.model,v.size,v.plate,v.color));
+  (state.vehicles||[]).filter(v=>v&&v.clientId===c.id).forEach(v=>addCar(v.model,v.size,v.plate,v.color));
   ords.filter(o=>o.serviceType==="car").forEach(o=>addCar(o.carModel,o.carSize,o.carPlate,o.color));
 
   const rugOrds=ords.filter(o=>o.serviceType==="rug");
@@ -2607,7 +2703,7 @@ async function openClientProfile(id){
     }
     if(ord){
       const cur=rugCatalogMap.get(k);
-      cur.washes.push({date:ord.date,status:ord.status,total:ord.totalPrice});
+      cur.washes.push({date:ord.rugEntryDate||ord.date,exitDate:ord.rugExitDate||"",status:ord.status,total:ord.totalPrice});
     }
   };
   (c.rugs||[]).forEach(r=>addCatalogRug(r,null));
@@ -2632,7 +2728,7 @@ async function openClientProfile(id){
   if(rugCatalog.length){
     rugCatalog.forEach((r,idx)=>{
       const cnt=Math.max(1,parseInt(r.count,10)||1),dims=(r.width&&r.length)?(" ("+esc(r.width)+"m × "+esc(r.length)+"m)"):"";
-      const washedCount=r.washes.length,washDates=r.washes.slice(0,4).map(w=>fmtDateBR(w.date)).join(", ")+(washedCount>4?"...":"");
+      const washedCount=r.washes.length,washDates=r.washes.slice(0,4).map(w=>fmtDateBR(w.date)+(w.exitDate?(" → "+fmtDateBR(w.exitDate)):"")).join(", ")+(washedCount>4?"...":"");
       const washBadge=washedCount?('<span class="badge badge-done">✅ Lavado '+washedCount+'x ('+washDates+')</span>'):'<span class="badge badge-wait">🆕 Cadastrado (ainda não lavado)</span>';
       html+='<div class="hist-row"><div><b>'+(r.label?esc(r.label)+" • ":"")+cnt+' tapete(s) • '+esc(r.material||"comum")+'</b> • <b>'+esc(r.area||1)+' m²</b>'+(r.rugCalcMode==="total_m2"?" (total)":"")+dims+(r.color?" • Cor: "+esc(r.color):"")+'</div><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">'+washBadge+'<button type="button" class="btn btn-sm btn-success prof-wash-rug" data-ridx="'+idx+'">🧼 Lavar Este Tapete</button></div><div id="profCatRugPhotos_'+idx+'" class="photo-grid"></div></div>';
     });
@@ -2644,7 +2740,8 @@ async function openClientProfile(id){
   if(ords.length){
     ords.forEach(o=>{
       const desc=o.serviceType==="rug"?("🧶 "+Math.max(1,parseInt(o.rugCount,10)||1)+" tapete(s) "+esc(o.rugMaterial||"comum")+" ("+calcRugTotalM2(o)+" m²)"+(o.notes?" — "+esc(o.notes):"")):("🚗 "+esc(o.carModel||"Veículo")+(o.carPlate?" ["+esc(o.carPlate)+"]":""));
-      html+='<div class="hist-row" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span><b>'+fmtDateBR(o.date)+'</b> — '+desc+'</span><span><b>'+brl(o.totalPrice)+'</b> <span class="badge">'+esc(o.status)+'</span></span></div>';
+      const histDt=o.serviceType==="rug"?(fmtDateBR(o.rugEntryDate||o.date)+' → '+(o.rugExitDate?fmtDateBR(o.rugExitDate):"Em aberto")):fmtDateBR(o.date);
+      html+='<div class="hist-row" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span><b>'+histDt+'</b> — '+desc+'</span><span><b>'+brl(o.totalPrice)+'</b> <span class="badge">'+esc(o.status)+'</span></span></div>';
     });
   }else{html+='<div style="font-size:.82rem;color:var(--muted);">Nenhuma lavagem registrada ainda.</div>'}
   html+='</div>';
@@ -2761,21 +2858,53 @@ function saveAddClientItem(){
 }
 
 function debouncedVehicles(){clearTimeout(_vehT);_vehT=setTimeout(()=>{if(!(document.getElementById("vehSearchInput").value||"").trim())vehLimit=30;renderVehiclesList()},110)}
-function getVehicleOrders(v){
-  if(!v)return[];
-  const npl=normPlate(v.plate),nCm=norm(v.model).trim(),vCid=v.clientId||null,vCn=norm(v.clientName||"").trim();
-  const out=[];
-  for(let i=0;i<state.orders.length;i++){
-    const o=state.orders[i];
-    if(o.serviceType!=="car")continue;
-    if(npl&&normPlate(o.carPlate)===npl){out.push(o);continue}
-    if(!npl&&nCm&&norm(o.carModel).trim()===nCm){
-      if(vCid&&o.clientId===vCid){out.push(o);continue}
-      const oCn=norm(o.clientName||"").trim();
-      if(!vCid&&(oCn===vCn||(!vCn&&oCn==="cliente balcao"))){out.push(o);continue}
+function getVehicleOrderIndex(){
+  if(_vehOrdIndex)return _vehOrdIndex;
+  const byPlate=new Map(),byModel=new Map();
+  const sorted=[...(state.orders||[])].filter(o=>o&&o.serviceType==="car").sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(b.id||"").localeCompare(String(a.id||"")));
+  for(let i=0;i<sorted.length;i++){
+    const o=sorted[i],op=normPlate(o.carPlate);
+    if(op){
+      let arr=byPlate.get(op);if(!arr){arr=[];byPlate.set(op,arr)}
+      arr.push(o);
+    }
+    const om=norm(o.carModel).trim();
+    if(om){
+      let arr=byModel.get(om);if(!arr){arr=[];byModel.set(om,arr)}
+      arr.push(o);
     }
   }
-  return out.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(b.id||"").localeCompare(String(a.id||"")));
+  _vehOrdIndex={byPlate,byModel};
+  return _vehOrdIndex;
+}
+function getVehicleByPlate(plate){
+  const npl=normPlate(plate);if(!npl)return null;
+  if(!_vehByPlate){
+    _vehByPlate=new Map();
+    const list=Array.isArray(state.vehicles)?state.vehicles:[];
+    for(let i=0;i<list.length;i++){
+      const v=list[i],vp=normPlate(v&&v.plate);
+      if(vp&&!_vehByPlate.has(vp))_vehByPlate.set(vp,v);
+    }
+  }
+  return _vehByPlate.get(npl)||null;
+}
+function getVehicleOrders(v){
+  if(!v)return[];
+  const idx=getVehicleOrderIndex(),npl=normPlate(v.plate);
+  if(npl)return idx.byPlate.get(npl)||[];
+  const nCm=norm(v.model).trim();if(!nCm)return[];
+  const cands=idx.byModel.get(nCm);if(!cands||!cands.length)return[];
+  const vCid=v.clientId||null,vCn=norm(v.clientName||"").trim(),out=[];
+  for(let i=0;i<cands.length;i++){
+    const o=cands[i];
+    if(vCid){if(o.clientId===vCid)out.push(o)}
+    else{
+      const oCn=norm(o.clientName||"").trim();
+      if(oCn===vCn||(!vCn&&oCn==="cliente balcao"))out.push(o);
+    }
+  }
+  return out;
 }
 function getVehicleStats(v,targetMonth,targetYear){
   const ords=getVehicleOrders(v);
@@ -2802,7 +2931,10 @@ function getVehicleWashCount(v){return getVehicleOrders(v).length}
 function renderVehiclesList(){
   const raw=document.getElementById("vehSearchInput").value||"",q=normPlate(raw).trim(),qTxt=norm(raw).trim();
   const all=Array.isArray(state.vehicles)?state.vehicles:[];
-  const filtered=(q||qTxt)?all.filter(v=>getVehicleSearchStr(v).includes(q)||norm(v.model).includes(qTxt)):all;
+  const filtered=(q||qTxt)?all.filter(v=>(q&&getVehicleSearchStr(v).includes(q))||(qTxt&&norm(v.model).includes(qTxt))):all;
+  const vehBadge=document.getElementById("vehiclesCountBadge");
+  if(vehBadge){const tot=all.length;vehBadge.textContent=(q||qTxt)?(filtered.length+" de "+tot):(tot+(tot===1?" carro":" carros"))}
+  if(typeof updateRetentionBadges==="function")updateRetentionBadges();
   const box=document.getElementById("vehicleListContainer");
   if(!filtered.length){
     box.innerHTML='<div class="card" style="text-align:center;color:var(--muted);">Nenhum carro cadastrado encontrado. Toque em <b>+ Novo Carro</b> para registrar.</div>';
@@ -3202,6 +3334,7 @@ document.addEventListener("keydown",async ev=>{
   if(!document.getElementById("confirmModal").classList.contains("hidden"))closeConfirmModal();
   else if(!document.getElementById("fullPhotoModal").classList.contains("hidden"))closeFullPhoto();
   else if(!document.getElementById("addClientItemModal").classList.contains("hidden"))await closeAddClientItem();
+  else if(!document.getElementById("retentionModal").classList.contains("hidden"))closeRetentionModal();
   else if(!document.getElementById("vehicleHistoryModal").classList.contains("hidden"))closeVehicleHistory();
   else if(!document.getElementById("vehicleModal").classList.contains("hidden"))closeVehicleModal();
   else if(!document.getElementById("installGuideModal").classList.contains("hidden"))closeInstallGuide();
@@ -3212,7 +3345,7 @@ document.addEventListener("keydown",async ev=>{
   else if(!document.getElementById("osModalBackdrop").classList.contains("hidden"))await closeOSModal();
 });
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&session&&isDriveReady())syncGoogleDrive(true)});
-window.addEventListener("online",()=>{if(session&&isDriveReady())syncGoogleDrive(true)});
+window.addEventListener("online",()=>{if(session&&isDriveReady()){_driveRetryCount=0;syncGoogleDrive(true)}});
 
 let _installPrompt=null;
 (function(){
@@ -3351,7 +3484,252 @@ function seedVehiclesBatch20261224(){
 }
 
 try{seedVehiclesBatch20261223()}catch(e){}
+
+let _retActiveTab="cars";
+function daysBetweenISO(fromISO,toISO){
+  const a=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fromISO||"")),b=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(toISO||""));
+  if(!a||!b)return -1;
+  const d1=Date.UTC(Number(a[1]),Number(a[2])-1,Number(a[3]));
+  const d2=Date.UTC(Number(b[1]),Number(b[2])-1,Number(b[3]));
+  return Math.floor((d2-d1)/86400000);
+}
+function getRetentionData(carMinDays=20,readyRugMinDays=3,oldRugMinDays=180){
+  const td=todayISO();
+  const cacheKey=td+"|"+carMinDays+"|"+readyRugMinDays+"|"+oldRugMinDays;
+  const cached=_retDataCache.get(cacheKey);
+  if(cached)return cached;
+
+  const cliById=new Map(),cliByNamePhone=new Map(),cliByNameCount=new Map(),cliByNameSingle=new Map();
+  const clients=Array.isArray(state.clients)?state.clients:[];
+  for(let i=0;i<clients.length;i++){
+    const c=clients[i];if(!c)continue;
+    cliById.set(c.id,c);
+    const nLow=norm(c.name||"").trim(),ph=normPhone(c.phone||"");
+    if(nLow){
+      cliByNameCount.set(nLow,(cliByNameCount.get(nLow)||0)+1);
+      cliByNameSingle.set(nLow,c);
+      if(ph)cliByNamePhone.set(nLow+"|"+ph,c);
+    }
+  }
+  const resolveCli=(cid,name,phone)=>{
+    if(cid&&cliById.has(cid))return cliById.get(cid);
+    const nLow=norm(name||"").trim(),ph=normPhone(phone||"");
+    if(nLow&&ph&&cliByNamePhone.has(nLow+"|"+ph))return cliByNamePhone.get(nLow+"|"+ph);
+    if(nLow&&cliByNameCount.get(nLow)===1)return cliByNameSingle.get(nLow);
+    return null;
+  };
+
+  const inactiveCars=[];
+  const vehs=Array.isArray(state.vehicles)?state.vehicles:[];
+  for(let i=0;i<vehs.length;i++){
+    const v=vehs[i];if(!v)continue;
+    const st=getVehicleStats(v);
+    if(st.orders.some(o=>o.status!=="Entregue"))continue;
+    const lastDt=st.lastDate||v.lastSeen||v.createdAt||"";
+    const days=daysBetweenISO(lastDt,td);
+    if(days>=carMinDays){
+      const cli=v.clientId?cliById.get(v.clientId):null;
+      inactiveCars.push({
+        veh:v,
+        model:v.model||"Veículo",
+        plate:v.plate||"",
+        color:v.color||"",
+        clientName:(cli&&cli.name)||v.clientName||"",
+        clientPhone:(cli&&cli.phone)||v.clientPhone||"",
+        lastDate:lastDt,
+        days,
+        lastPrice:st.lastPrice!==null?st.lastPrice:st.tablePrice,
+        totalWashes:st.allCount
+      });
+    }
+  }
+  inactiveCars.sort((a,b)=>b.days-a.days);
+
+  const readyRugs=[];
+  const rugByClient=new Map();
+  const activeRugClients=new Set();
+  const ords=Array.isArray(state.orders)?state.orders:[];
+  for(let i=0;i<ords.length;i++){
+    const o=ords[i];
+    if(!o||o.serviceType!=="rug")continue;
+    const rDt=o.rugEntryDate||o.date||"";
+    const days=daysBetweenISO(rDt,td);
+    const cli=resolveCli(o.clientId,o.clientName,o.clientPhone);
+    const cliKey=cli?("id:"+cli.id):(o.clientId?("id:"+o.clientId):("nm:"+norm(o.clientName||"").trim()+"|"+normPhone(o.clientPhone||"")));
+    if(o.status!=="Entregue")activeRugClients.add(cliKey);
+    if(o.status==="Pronto"&&days>=readyRugMinDays){
+      readyRugs.push({
+        order:o,
+        clientName:(cli&&cli.name)||o.clientName||"Cliente",
+        clientPhone:(cli&&cli.phone)||o.clientPhone||"",
+        date:rDt,
+        days,
+        count:Math.max(1,parseInt(o.rugCount,10)||1),
+        area:calcRugTotalM2(o),
+        material:o.rugMaterial||"comum",
+        totalPrice:posNum(o.totalPrice,0),
+        paymentStatus:o.paymentStatus||"Pendente"
+      });
+    }
+    const prev=rugByClient.get(cliKey);
+    if(!prev||String(rDt)>String(prev.lastDate||"")){
+      rugByClient.set(cliKey,{
+        key:cliKey,
+        clientId:(cli&&cli.id)||o.clientId||null,
+        clientName:(cli&&cli.name)||o.clientName||"Cliente",
+        clientPhone:(cli&&cli.phone)||o.clientPhone||"",
+        lastDate:rDt,
+        days,
+        lastPrice:posNum(o.totalPrice,0),
+        washes:(prev?prev.washes:0)+1
+      });
+    }else{
+      prev.washes+=1;
+    }
+  }
+  readyRugs.sort((a,b)=>b.days-a.days);
+
+  const oldRugs=[];
+  rugByClient.forEach(item=>{
+    if(activeRugClients.has(item.key))return;
+    if(norm(item.clientName).trim()==="cliente balcao"&&!normPhone(item.clientPhone))return;
+    if(item.days>=oldRugMinDays)oldRugs.push(item);
+  });
+  oldRugs.sort((a,b)=>b.days-a.days);
+
+  const out={inactiveCars,readyRugs,oldRugs,totalAlerts:inactiveCars.length+readyRugs.length+oldRugs.length};
+  _retDataCache.set(cacheKey,out);
+  return out;
+}
+function updateRetentionBadges(){
+  const selEl=document.getElementById("retCarDaysSelect");
+  const minDays=selEl?Math.max(1,parseInt(selEl.value,10)||20):20;
+  const data=getRetentionData(minDays,3,180);
+  ["retBadgeCli","retBadgeVeh"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.textContent=String(data.totalAlerts);
+  });
+  return data;
+}
+function openRetentionModal(tab="cars"){
+  _retActiveTab=tab||"cars";
+  renderRetentionModal();
+  document.getElementById("retentionModal").classList.remove("hidden");
+}
+function closeRetentionModal(){document.getElementById("retentionModal")?.classList.add("hidden")}
+function setRetentionTab(tab){
+  _retActiveTab=tab;
+  renderRetentionModal();
+}
+function openRetentionWA(phone,msg){
+  const ph=formatWAPhone(phone||"");
+  window.open((ph?"https://wa.me/"+ph+"?text=":"https://wa.me/?text=")+encodeURIComponent(msg),"_blank","noopener,noreferrer");
+}
+function renderRetentionModal(){
+  const selEl=document.getElementById("retCarDaysSelect");
+  const minDays=selEl?Math.max(1,parseInt(selEl.value,10)||20):20;
+  const data=updateRetentionBadges();
+  document.getElementById("retCountCars").textContent=String(data.inactiveCars.length);
+  document.getElementById("retCountReadyRugs").textContent=String(data.readyRugs.length);
+  document.getElementById("retCountOldRugs").textContent=String(data.oldRugs.length);
+  document.getElementById("retTabCars").className="btn btn-sm"+(_retActiveTab==="cars"?"":" btn-ghost");
+  document.getElementById("retTabReadyRugs").className="btn btn-sm"+(_retActiveTab==="readyRugs"?"":" btn-ghost");
+  document.getElementById("retTabOldRugs").className="btn btn-sm"+(_retActiveTab==="oldRugs"?"":" btn-ghost");
+  document.getElementById("retCarsFilterRow").classList.toggle("hidden",_retActiveTab!=="cars");
+
+  const box=document.getElementById("retListBody");
+  box.innerHTML="";
+  if(_retActiveTab==="cars"){
+    if(!data.inactiveCars.length){
+      box.innerHTML='<div class="card" style="text-align:center;color:var(--muted);">Nenhum carro sem lavar há +'+minDays+' dias. ✅</div>';
+      return;
+    }
+    const fg=document.createDocumentFragment();
+    data.inactiveCars.forEach(item=>{
+      const d=document.createElement("div");d.className="card";d.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;";
+      const who=item.clientName?("👤 "+esc(item.clientName)+(item.clientPhone?" ("+esc(item.clientPhone)+")":"")):"👤 Sem cliente vinculado";
+      d.innerHTML='<div style="flex:1;min-width:200px;"><div style="font-weight:800;">🚗 '+esc(item.model)+(item.plate?' <span class="badge badge-done">'+esc(item.plate)+'</span>':"")+' <span class="badge badge-unpaid">'+item.days+' dias</span></div><div style="font-size:.82rem;color:var(--muted);margin-top:3px;">'+who+'</div><div style="font-size:.78rem;color:var(--muted);margin-top:2px;">Últ. lavagem: <b>'+fmtDateBR(item.lastDate)+'</b> • '+brl(item.lastPrice)+' ('+item.totalWashes+'x no total)</div></div>';
+      const acts=document.createElement("div");acts.style.cssText="display:flex;gap:6px;flex-wrap:wrap;";
+      const bWa=document.createElement("button");bWa.type="button";bWa.className="btn btn-success btn-sm";bWa.textContent="💬 WhatsApp";
+      bWa.onclick=()=>{
+        const saud=item.clientName?("Olá *"+item.clientName+"*!"):"Olá!";
+        const carro=item.model+(item.plate?" ("+item.plate+")":"");
+        const msg=saud+" Tudo bem? 🚗✨\n\nFaz *"+item.days+" dias* desde a última lavagem do seu *"+carro+"* aqui no *Lava Rápido Cidão*.\nQuando quiser deixar ele brilhando de novo, é só chamar por aqui!";
+        openRetentionWA(item.clientPhone,msg);
+      };
+      const bOs=document.createElement("button");bOs.type="button";bOs.className="btn btn-ghost btn-sm";bOs.textContent="+ OS";
+      bOs.onclick=()=>{closeRetentionModal();openOSModal();selectVehicleForOS(item.veh)};
+      acts.appendChild(bWa);acts.appendChild(bOs);d.appendChild(acts);fg.appendChild(d);
+    });
+    box.appendChild(fg);
+  }else if(_retActiveTab==="readyRugs"){
+    if(!data.readyRugs.length){
+      box.innerHTML='<div class="card" style="text-align:center;color:var(--muted);">Nenhum tapete pronto parado há +3 dias. ✅</div>';
+      return;
+    }
+    const fg=document.createDocumentFragment();
+    data.readyRugs.forEach(item=>{
+      const d=document.createElement("div");d.className="card";d.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;";
+      d.innerHTML='<div style="flex:1;min-width:200px;"><div style="font-weight:800;">🧶 '+item.count+' tapete(s) • '+item.area+' m² <span class="badge badge-wait">'+item.days+' dias pronto</span></div><div style="font-size:.82rem;color:var(--muted);margin-top:3px;">👤 '+esc(item.clientName)+(item.clientPhone?" ("+esc(item.clientPhone)+")":"")+'</div><div style="font-size:.78rem;color:var(--muted);margin-top:2px;">Entrada: <b>'+fmtDateBR(item.date)+'</b> • '+brl(item.totalPrice)+' ('+esc(item.paymentStatus)+')</div></div>';
+      const bWa=document.createElement("button");bWa.type="button";bWa.className="btn btn-success btn-sm";bWa.textContent="💬 Avisar Retirada";
+      bWa.onclick=()=>{
+        const msg="Olá *"+item.clientName+"*! 🧶✨\n\nPassando para avisar que seu(s) tapete(s) ("+item.count+" un. • "+item.area+" m²) já está(ão) *PRONTO(S)* há *"+item.days+" dias* aqui no *Lava Rápido Cidão* aguardando retirada!\n\n💰 Valor: *"+brl(item.totalPrice)+"* ("+item.paymentStatus+")";
+        openRetentionWA(item.clientPhone,msg);
+      };
+      d.appendChild(bWa);fg.appendChild(d);
+    });
+    box.appendChild(fg);
+  }else{
+    if(!data.oldRugs.length){
+      box.innerHTML='<div class="card" style="text-align:center;color:var(--muted);">Nenhum cliente de tapete sem lavar há +6 meses. ✅</div>';
+      return;
+    }
+    const fg=document.createDocumentFragment();
+    data.oldRugs.forEach(item=>{
+      const meses=Math.max(6,Math.floor(item.days/30));
+      const d=document.createElement("div");d.className="card";d.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;";
+      d.innerHTML='<div style="flex:1;min-width:200px;"><div style="font-weight:800;">🧶 '+esc(item.clientName)+' <span class="badge badge-unpaid">+'+meses+' meses ('+item.days+'d)</span></div><div style="font-size:.82rem;color:var(--muted);margin-top:3px;">'+(item.clientPhone?"📞 "+esc(item.clientPhone)+" • ":"")+'Últ. tapete: <b>'+fmtDateBR(item.lastDate)+'</b> • '+brl(item.lastPrice)+' ('+item.washes+'x)</div></div>';
+      const bWa=document.createElement("button");bWa.type="button";bWa.className="btn btn-success btn-sm";bWa.textContent="💬 Chamar no WhatsApp";
+      bWa.onclick=()=>{
+        const msg="Olá *"+item.clientName+"*! Tudo bem? 🧶✨\n\nFaz mais de *"+meses+" meses* desde a última higienização de tapete aqui no *Lava Rápido Cidão*.\nQuando quiser renovar e deixar seus tapetes limpinhos e cheirosos de novo, é só chamar por aqui!";
+        openRetentionWA(item.clientPhone,msg);
+      };
+      d.appendChild(bWa);fg.appendChild(d);
+    });
+    box.appendChild(fg);
+  }
+}
+document.getElementById("retentionModal").addEventListener("click",ev=>{if(ev.target.id==="retentionModal")closeRetentionModal()});
+
 try{seedVehiclesBatch20261224()}catch(e){}
+
+const SEED_BATCH_2026_12_28=[{"model": "Tiguan", "color": "Preto", "plate": "EXJ3238"}, {"model": "Sandero", "color": "Preto", "plate": "FBY9316"}, {"model": "Onix", "color": "Branco", "plate": "URI3H53"}, {"model": "Jeep", "color": "Cinza", "plate": "TJH6A86"}, {"model": "HR-V", "color": "Cinza", "plate": "TLJ9C63"}, {"model": "Saveiro", "color": "Branco", "plate": "NZP5B48"}, {"model": "Captur", "color": "Branco", "plate": "FVQ6J07"}, {"model": "SpaceFox", "color": "Prata", "plate": "EKK4E04"}, {"model": "Fox", "color": "Vermelho", "plate": "FJD3888"}, {"model": "Gol", "color": "Preto", "plate": "EUB2062"}, {"model": "Tracker", "color": "Branco", "plate": "FHU2883"}, {"model": "Tracker", "color": "Branco", "plate": "TJN5D44"}, {"model": "Onix", "color": "Preto", "plate": "FYF0173"}, {"model": "Kicks", "color": "Preto", "plate": "TLO6C15"}, {"model": "S10", "color": "Prata", "plate": "GKI4J61"}, {"model": "Toro", "color": "Vermelho", "plate": "GJZ2D67"}, {"model": "Renegade", "color": "Verde", "plate": "FOU9G75"}, {"model": "HB20", "color": "Prata", "plate": "THE0D90"}, {"model": "Eclipse Cross", "color": "Prata", "plate": "LMX9D63"}, {"model": "City", "color": "Preto", "plate": "FAW1J45"}, {"model": "i30", "color": "Prata", "plate": "EXZ3421"}, {"model": "Ranger", "color": "Preto", "plate": "UGU8B41"}, {"model": "Fox", "color": "Branco", "plate": "KPK4125"}, {"model": "Renegade", "color": "Preto", "plate": "TKJ3E12"}, {"model": "HB20", "color": "Preto", "plate": "GBL2E87"}, {"model": "Commander", "color": "Cinza", "plate": "FVX5A44"}, {"model": "Compass", "color": "Cinza", "plate": "UDC8H17"}, {"model": "Haval", "color": "Branco", "plate": "TMG8G83"}, {"model": "Tera", "color": "Cinza", "plate": "TXG1J94"}, {"model": "Creta", "color": "Preto", "plate": "TEK6E87"}, {"model": "Fastback", "color": "Cinza", "plate": "TKE6A16"}, {"model": "HB20", "color": "Preto", "plate": "BYQ7A43"}, {"model": "Tiggo", "color": "Preto", "plate": "SVK8E07"}, {"model": "Creta", "color": "Preto", "plate": "GAC9F44"}, {"model": "Frontier", "color": "Azul", "plate": "TJH6A84"}, {"model": "Versa", "color": "Prata", "plate": "GEM6237"}, {"model": "Argo", "color": "Cinza", "plate": "QOF4310"}, {"model": "Yaris", "color": "Prata", "plate": "FZR4J56"}, {"model": "Kicks", "color": "Prata", "plate": "FQA5H58"}];
+function seedVehiclesBatch20261228(){
+  state.seededBatches=state.seededBatches&&typeof state.seededBatches==="object"?state.seededBatches:{};
+  if(state.seededBatches["2026-12-28"])return false;
+  const dt="2026-12-28";
+  state.vehicles=Array.isArray(state.vehicles)?state.vehicles:[];
+  let changed=false;
+  SEED_BATCH_2026_12_28.forEach(item=>{
+    const npl=normPlate(item.plate);
+    const sz=(typeof findCarInfo==="function"?findCarInfo(item.model).size:"")||"Médio";
+    let veh=state.vehicles.find(v=>normPlate(v.plate)===npl);
+    if(!veh){
+      veh={id:"veh_seed_20261228_"+npl,model:item.model,size:sz,plate:item.plate,color:item.color||"",clientId:null,clientName:"",clientPhone:"",notes:"",createdAt:dt,lastSeen:dt};
+      state.vehicles.push(veh);
+      changed=true;
+    }else{
+      if(!veh.model&&item.model){veh.model=item.model;changed=true}
+      if(!veh.color&&item.color){veh.color=item.color;changed=true}
+      if(!veh.lastSeen||veh.lastSeen<dt){veh.lastSeen=dt;changed=true}
+    }
+  });
+  state.seededBatches["2026-12-28"]=true;
+  if(changed&&typeof save==="function")save(true);
+  return changed;
+}
+
+try{seedVehiclesBatch20261228()}catch(e){}
 </script>
 </body>
 </html>
