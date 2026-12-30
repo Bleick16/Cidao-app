@@ -95,8 +95,8 @@ body.light-theme .dup-alert{color:#b91c1c}
 .prof-section h4{margin:0 0 8px 0;font-size:.9rem;color:var(--primary)}
 .hist-row{padding:8px 0;border-bottom:1px solid var(--border);font-size:.83rem}
 .hist-row:last-child{border-bottom:none}
-@media (max-width:520px){header{flex-direction:column;align-items:stretch;padding:10px 12px;gap:8px}.brand h1{font-size:.98rem}.header-actions{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}.header-actions::-webkit-scrollbar{display:none}.header-actions .btn{flex-shrink:0;white-space:nowrap}}
-@media (pointer:coarse){.btn-sm{min-height:42px;padding:8px 11px}.chip{min-height:38px;padding:8px 12px}.photo-del{width:34px;height:34px;font-size:.95rem}}
+@media (max-width:520px){header{flex-direction:column;align-items:stretch;padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));gap:8px}.brand h1{font-size:.98rem}.header-actions{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}.header-actions::-webkit-scrollbar{display:none}.header-actions .btn{flex-shrink:0;white-space:nowrap}}
+@media (pointer:coarse){.btn-sm{min-height:44px;padding:8px 11px}.chip{min-height:42px;padding:8px 12px}.photo-del{width:40px;height:40px;font-size:1rem}}
 .badge-wait{color:#fcd34d}.badge-wash{color:#93c5fd}.badge-done,.badge-paid{color:#6ee7b7}.badge-unpaid{color:#fca5a5}.badge-sz{color:#c4b5fd}
 body.light-theme .badge-wait{color:#92400e}body.light-theme .badge-wash{color:#1d4ed8}body.light-theme .badge-done,body.light-theme .badge-paid{color:#065f46}body.light-theme .badge-unpaid{color:#991b1b}body.light-theme .badge-sz{color:#5b21b6}body.light-theme .stat-card .val{color:#047857}body.light-theme .nav-btn.active,body.light-theme .prof-section h4{color:#1d4ed8}
 .nav-bar{scrollbar-width:none;-webkit-overflow-scrolling:touch}.nav-bar::-webkit-scrollbar{display:none}
@@ -115,7 +115,7 @@ body.light-theme .badge-wait{color:#92400e}body.light-theme .badge-wash{color:#1
     </div>
     <div style="text-align:center;margin-bottom:16px;">
       <img id="loginLogo" src="icon-192.png" alt="Lava Rápido Cidão" width="72" height="72" style="width:72px;height:72px;border-radius:50%;border:2px solid #38bdf8;background:#071a33;">
-      <h1 style="margin:6px 0 2px;font-size:1.3rem;">Lava Rápido Cidão</h1>
+      <h1 style="margin:6px 0 2px;font-size:1.3rem;">Lava Rápido Cidão <span class="app-version" style="font-size:.68rem;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,.18);color:#38bdf8;border:1px solid rgba(56,189,248,.35);vertical-align:middle;">v166</span></h1>
       <small id="loginSubtitle" style="color:var(--muted);">Selecione o acesso para continuar</small>
     </div>
     <div class="grid-2" style="margin-bottom:14px;">
@@ -154,7 +154,7 @@ body.light-theme .badge-wait{color:#92400e}body.light-theme .badge-wash{color:#1
 
 <div id="appMain" class="hidden">
   <header>
-    <div class="brand"><img id="headerLogo" src="icon-192.png" alt="Lava Rápido Cidão" width="38" height="38"><div><h1>Lava Rápido Cidão</h1><small id="sessionBadge">Conectado</small></div></div>
+    <div class="brand"><img id="headerLogo" src="icon-192.png" alt="Lava Rápido Cidão" width="38" height="38"><div><h1>Lava Rápido Cidão <span class="app-version" style="font-size:.65rem;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.18);color:#e0f2fe;border:1px solid rgba(255,255,255,.28);vertical-align:middle;margin-left:2px;">v166</span></h1><small id="sessionBadge">Conectado</small></div></div>
     <div class="header-actions">
       <button type="button" class="btn btn-success btn-sm" onclick="openOSModal()">+ Nova OS</button>
       <button type="button" class="btn btn-warning btn-sm" onclick="openQuickSaleModal()">🛒 Venda</button>
@@ -268,6 +268,7 @@ body.light-theme .badge-wait{color:#92400e}body.light-theme .badge-wash{color:#1
           <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;"><input type="checkbox" id="gdriveAutoChk" onchange="toggleDriveAuto(this.checked)" style="width:18px;height:18px;"> <span>Auto-Backup Ativo</span></label>
           <span id="driveStatusBadge" class="badge">Desconectado</span>
         </div>
+        <div id="driveLastBackupInfo" style="font-size:.78rem;color:var(--muted);margin:-2px 0 8px;">🕒 Último backup: —</div>
         <div style="display:flex;gap:6px;margin-bottom:8px;"><input type="url" id="gdriveUrlInput" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveDriveUrl()"></div>
         <div id="driveErrorMsg" class="hidden" style="font-size:.78rem;color:var(--danger);background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:7px 9px;margin-bottom:8px;line-height:1.35;"></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -680,7 +681,10 @@ function normPhone(s){const d=onlyDigits(s).replace(/^0+/,"");return(d.length===
 function formatWAPhone(s){
   const raw=s==null?"":(typeof s==="object"&&typeof s.toString!=="function"?"":String(s)).trim();
   if(raw.startsWith("+")&&!raw.startsWith("+55")){const id=onlyDigits(raw);return id.length>=8&&id.length<=15?id:"";}
-  let d=normPhone(raw).replace(/^0+/,"");
+  let d=onlyDigits(raw).replace(/^0+/,"");
+  if(d.startsWith("55")&&d.length>=13&&d[2]==="0")d="55"+d.slice(3);
+  if((d.length===12||d.length===13)&&d.startsWith("55"))d=d.slice(2);
+  else if((d.length===12||d.length===13)&&/^\d{2}[1-9]\d{9,10}$/.test(d)&&!d.startsWith("55"))d=d.slice(2);
   if(d.length<8||d.length>15)return"";
   if(d.length===8||d.length===9){const ddd=onlyDigits(state.defaultDDD||"11").slice(0,2)||"11";d=ddd+d}
   return d.length<=11?"55"+d:d;
@@ -700,7 +704,7 @@ function decodeB64(b64){
 function esc(s){const str=s==null?"":(typeof s==="object"&&typeof s.toString!=="function"?"":String(s));return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function num(v,d=0){
   if(typeof v==="number")return Number.isFinite(v)?v:d;
-  let s=String(v==null?"":v).trim();
+  let s=(v==null?"":(typeof v==="object"&&typeof v.toString!=="function"?"":String(v))).trim();
   if(!s)return d;
   if(s.includes(",")&&s.includes(".")){
     if(s.lastIndexOf(".")>s.lastIndexOf(","))s=s.replace(/,/g,"");
@@ -710,12 +714,12 @@ function num(v,d=0){
   return Number.isFinite(n)?n:d;
 }
 function posNum(v,d=0){return Math.max(0,num(v,d))}
-function round2(v){const n=num(v,0),r=Math.round(Math.sign(n)*Math.round(Math.abs(n)*1e8)/1e6)/100;return r===0?0:r}
+function round2(v){const n=num(v,0);if(!Number.isFinite(n))return 0;const r=Math.abs(n)>1e12?Math.round(n*100)/100:Math.round(Math.sign(n)*Math.round(Math.abs(n)*1e8)/1e6)/100;return r===0?0:r}
 function brl(v){return"R$ "+posNum(v,0).toFixed(2).replace(".",",")}
 function todayISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function extractISODate(v){const s=v==null?"":(typeof v==="object"&&typeof v.toString!=="function"?"":String(v)).trim();const m=/^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(s);if(!m)return"";const y=+m[1],mo=+m[2],d=+m[3],dt=new Date(Date.UTC(y,mo-1,d));if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return"";return m[1]+"-"+m[2]+"-"+m[3]}
 function fmtDateBR(iso){const d=extractISODate(iso);if(!d)return"-";return d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4)}
-function fmtPeriodBR(p){const s=String(p==null?"":p).trim(),ym=/^(\d{4})-(\d{2})$/.exec(s);if(ym){const mo=+ym[2];return(mo>=1&&mo<=12)?(ym[2]+"/"+ym[1]):"-"}return fmtDateBR(s)}
+function fmtPeriodBR(p){const s=(p==null?"":(typeof p==="object"&&typeof p.toString!=="function"?"":String(p))).trim(),ym=/^(\d{4})-(\d{2})$/.exec(s);if(ym){const mo=+ym[2];return(mo>=1&&mo<=12)?(ym[2]+"/"+ym[1]):"-"}return fmtDateBR(s)}
 function fmtDateShortBR(iso){const d=extractISODate(iso);return d?(d.slice(8,10)+"/"+d.slice(5,7)):"-"}
 function rugKey(r){const wn=String(r.width||"").trim(),ln=String(r.length||"").trim();return[norm(r.material||"comum").trim(),String(posNum(r.area,1)),wn?String(posNum(wn,0)):"",ln?String(posNum(ln,0)):"",norm(r.color||"").trim(),r.rugCalcMode==="total_m2"?"total":"mul"].join("|")}
 function upsertClientRug(c,r){
@@ -1056,7 +1060,7 @@ function normalizeLoadedState(p){
   const ddd=onlyDigits(p.defaultDDD).slice(0,2);
   return{
     ...b,...p,
-    managerPin:String(p.managerPin||b.managerPin).trim()||"1234",
+    managerPin:((typeof p.managerPin==="string"||typeof p.managerPin==="number")?String(p.managerPin).trim():"")||b.managerPin||"1234",
     defaultDDD:ddd.length===2?ddd:"11",
     employees:rawEmp.length?rawEmp:b.employees,
     products:Array.isArray(p.products)?p.products.filter(x=>x&&typeof x==="object"):b.products,
@@ -1069,7 +1073,7 @@ function normalizeLoadedState(p){
     extrasPrices:{...b.extrasPrices,...(isObj(p.extrasPrices)?p.extrasPrices:{})},
     carPrices:cp,
     seededBatches:isObj(p.seededBatches)?{...p.seededBatches}:{},
-    rev:Number.isFinite(Number(p.rev))?Number(p.rev):0
+    rev:(typeof p.rev!=="boolean"&&p.rev!==""&&p.rev!=null&&Number.isFinite(Number(p.rev))&&Number(p.rev)>=0)?Number(p.rev):0
   };
 }
 let state=(()=>{
@@ -1206,6 +1210,7 @@ function restoreSavedSession(){
       session={role:"employee",name:f.name,username:f.username};
       return true;
     }
+    try{for(let k=60;k<=100;k++)localStorage.removeItem("cidao_session_v"+k)}catch(_){}
     return false;
   }catch(e){return false}
 }
@@ -1274,24 +1279,33 @@ function saveDriveCfg(){try{localStorage.setItem(GDRIVE_KEY,JSON.stringify(gdriv
 function hasValidDriveUrl(){gdriveCfg.url=(typeof gdriveCfg.url==="string"?gdriveCfg.url:"").trim();if(!gdriveCfg.url||/\s/.test(gdriveCfg.url))return false;try{const u=new URL(gdriveCfg.url);if(u.protocol!=="https:"||u.username||u.password)return false;if(u.hostname!=="script.google.com"&&u.hostname!=="script.googleusercontent.com")return false;if(/\/dev(?:\/|$)/i.test(u.pathname))return false;return true}catch(_){return false}}
 function isDriveReady(){return Boolean(gdriveCfg.auto&&hasValidDriveUrl())}
 function updateDriveBadge(){
-  const b=document.getElementById("driveStatusBadge"),errEl=document.getElementById("driveErrorMsg"),hb=document.getElementById("headerSaveBtn");
+  const b=document.getElementById("driveStatusBadge"),errEl=document.getElementById("driveErrorMsg"),hb=document.getElementById("headerSaveBtn"),lb=document.getElementById("driveLastBackupInfo");
+  let lastSyncTxt="";
+  if(gdriveCfg.lastSync){
+    const dt=new Date(gdriveCfg.lastSync);
+    if(!isNaN(dt.getTime())){
+      lastSyncTxt=dt.toLocaleDateString("pt-BR")+" às "+dt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    }
+  }
+  if(lb){lb.textContent=lastSyncTxt?"🕒 Último backup: "+lastSyncTxt:"🕒 Último backup: nenhum ainda";}
   if(hb){
-    if(!gdriveCfg.url||!hasValidDriveUrl()){hb.textContent="💾 Salvar";hb.className="btn btn-ghost btn-sm";hb.title="Configure o Google Drive em Config"}
-    else if(/\/dev(?:\?|$)/i.test(gdriveCfg.url)){hb.textContent="⚠️ Salvar";hb.className="btn btn-danger btn-sm";hb.title="URL do Drive termina em /dev (use /exec)"}
+    if(/\/dev(?:\/|#|\?|$)/i.test(gdriveCfg.url||"")){hb.textContent="⚠️ Salvar";hb.className="btn btn-danger btn-sm";hb.title="URL do Drive termina em /dev (use /exec)"}
+    else if(!gdriveCfg.url||!hasValidDriveUrl()){hb.textContent="💾 Salvar";hb.className="btn btn-ghost btn-sm";hb.title="Configure o Google Drive em Config"}
     else if(_driveBusy){hb.textContent="⏳ Salvando...";hb.className="btn btn-sm";hb.title="Sincronizando com o Google Drive..."}
     else if(gdriveCfg.lastError&&gdriveCfg.pending){hb.textContent="⚠️ Salvar";hb.className="btn btn-danger btn-sm";hb.title=gdriveCfg.lastError}
     else if(gdriveCfg.pending){hb.textContent="💾 Salvar";hb.className="btn btn-sm";hb.title="Há alterações pendentes — toque para salvar agora"}
-    else{hb.textContent="✅ Salvo";hb.className="btn btn-ghost btn-sm";hb.title="Tudo sincronizado no Google Drive"}
+    else{hb.textContent="✅ Salvo";hb.className="btn btn-ghost btn-sm";hb.title=lastSyncTxt?"Último backup: "+lastSyncTxt:"Tudo sincronizado no Google Drive"}
   }
   if(b){
     if(!gdriveCfg.url){b.textContent="Desconectado";b.className="badge"}
+    else if(/\/dev(?:\/|#|\?|$)/i.test(gdriveCfg.url)){b.textContent="Use URL /exec";b.className="badge badge-unpaid"}
     else if(!hasValidDriveUrl()){b.textContent="URL inválida";b.className="badge badge-unpaid"}
-    else if(/\/dev(?:\?|$)/i.test(gdriveCfg.url)){b.textContent="Use URL /exec";b.className="badge badge-unpaid"}
     else if(_driveBusy){b.textContent="Sincronizando...";b.className="badge badge-wash"}
     else if(gdriveCfg.lastError&&gdriveCfg.pending){b.textContent="Erro (tentando...)";b.className="badge badge-unpaid"}
     else if(gdriveCfg.pending){b.textContent="Pendente...";b.className="badge badge-wait"}
     else{
-      const hr=gdriveCfg.lastSync?new Date(gdriveCfg.lastSync).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
+      const _dt=gdriveCfg.lastSync?new Date(gdriveCfg.lastSync):null;
+      const hr=(_dt&&!isNaN(_dt.getTime()))?_dt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
       b.textContent=hr?"Sincronizado "+hr:"Conectado";
       b.className="badge badge-done";
     }
@@ -1314,11 +1328,11 @@ function updateDriveBadge(){
 function toggleDriveAuto(v){gdriveCfg.auto=v;saveDriveCfg();if(!v){clearTimeout(_driveTimer);clearDriveRetry();return}if(isDriveReady()&&gdriveCfg.pending)scheduleDriveBackup()}
 function saveDriveUrl(){gdriveCfg.url=(document.getElementById("gdriveUrlInput").value||"").trim();gdriveCfg.lastError="";gdriveCfg.lastErrorAt=null;clearTimeout(_driveTimer);clearDriveRetry();saveDriveCfg();if(isDriveReady()&&gdriveCfg.pending)scheduleDriveBackup()}
 function copyGoogleAppsScript(){
-  const code="function jsonOut(obj){\nreturn ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\nfunction safeId(id){\nvar raw=String(id||'').replace(/[^a-zA-Z0-9_-]/g,'');\nif(!raw)return '';\nif(raw.length<=128)return raw;\nvar h=5381;\nfor(var i=0;i<raw.length;i++){h=((h<<5)+h)^raw.charCodeAt(i);h=h>>>0;}\nreturn raw.slice(0,119)+'_'+h.toString(36);\n}\nfunction getCache(){\ntry{return CacheService.getScriptCache();}catch(_){return null;}\n}\nfunction cacheGet(cache,key){\nif(!cache)return null;\ntry{return cache.get(key);}catch(_){return null;}\n}\nfunction isValidPhotoDataUrl(u){\nif(typeof u!=='string')return false;\nvar m=/^data:image\\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+\\/]+={0,2})$/i.exec(u);\nif(!m)return false;\nvar b64=m[2];\nreturn b64.length>=4&&(b64.length%4===0)&&!/=[^=]/.test(b64);\n}\nfunction getBackupFolder(folderName){\nvar cache=getCache();\nvar cKey='CIDAO_FOLDER_ID_'+folderName;\nvar cfid=cacheGet(cache,cKey);\nif(cfid){\ntry{\nvar cf=DriveApp.getFolderById(cfid);\nif(cf&&!cf.isTrashed())return cf;\n}catch(_){}\n}\nvar props=PropertiesService.getScriptProperties();\nvar fid=props.getProperty(cKey);\nif(fid){\ntry{\nvar f=DriveApp.getFolderById(fid);\nif(f&&!f.isTrashed()){\nif(cache){try{cache.put(cKey,f.getId(),21600);}catch(_){}}\nreturn f;\n}\n}catch(_){}\n}\nvar fs=DriveApp.getFoldersByName(folderName);\nvar latest=null;\nwhile(fs.hasNext()){\nvar cur=fs.next();\nif(cur.isTrashed())continue;\nif(!latest||cur.getLastUpdated().getTime()>latest.getLastUpdated().getTime())latest=cur;\n}\nif(!latest)latest=DriveApp.createFolder(folderName);\ntry{props.setProperty(cKey,latest.getId());}catch(_){}\nif(cache){try{cache.put(cKey,latest.getId(),21600);}catch(_){}}\nreturn latest;\n}\nfunction getPhotosFolder(parentFolder){\nvar cache=getCache();\nvar key='CIDAO_PHOTOS_FOLDER_'+parentFolder.getId();\nvar cfid=cacheGet(cache,key);\nif(cfid){\ntry{\nvar cf=DriveApp.getFolderById(cfid);\nif(cf&&!cf.isTrashed())return cf;\n}catch(_){}\n}\nvar props=PropertiesService.getScriptProperties();\nvar fid=props.getProperty(key);\nif(fid){\ntry{\nvar f=DriveApp.getFolderById(fid);\nif(f&&!f.isTrashed()){\nif(cache){try{cache.put(key,f.getId(),21600);}catch(_){}}\nreturn f;\n}\n}catch(_){}\n}\nvar fs=parentFolder.getFoldersByName('fotos');\nvar pf=null;\nwhile(fs.hasNext()){\nvar cur=fs.next();\nif(!cur.isTrashed()){pf=cur;break;}\n}\nif(!pf)pf=parentFolder.createFolder('fotos');\ntry{props.setProperty(key,pf.getId());}catch(_){}\nif(cache){try{cache.put(key,pf.getId(),21600);}catch(_){}}\nreturn pf;\n}\nfunction getLatestFile(folder,fileName){\nvar fl=folder.getFilesByName(fileName);\nvar latest=null,extras=[];\nwhile(fl.hasNext()){\nvar cur=fl.next();\nif(cur.isTrashed())continue;\nif(!latest||cur.getLastUpdated().getTime()>latest.getLastUpdated().getTime()){\nif(latest)extras.push(latest);\nlatest=cur;\n}else{\nextras.push(cur);\n}\n}\nreturn {latest:latest,extras:extras};\n}\nfunction getMainFile(folder,fileName){\nvar cache=getCache();\nvar key='CIDAO_FILE_ID_'+folder.getId()+'_'+fileName;\nvar cid=cacheGet(cache,key);\nif(cid){\ntry{\nvar cf=DriveApp.getFileById(cid);\nif(cf&&!cf.isTrashed())return {latest:cf,extras:[]};\n}catch(_){}\n}\nvar props=PropertiesService.getScriptProperties();\nvar id=props.getProperty(key);\nif(id){\ntry{\nvar f=DriveApp.getFileById(id);\nif(f&&!f.isTrashed()){\nif(cache){try{cache.put(key,f.getId(),21600);}catch(_){}}\nreturn {latest:f,extras:[]};\n}\n}catch(_){}\n}\nvar res=getLatestFile(folder,fileName);\nif(res.latest){\ntry{props.setProperty(key,res.latest.getId());}catch(_){}\nif(cache){try{cache.put(key,res.latest.getId(),21600);}catch(_){}}\n}\nreturn res;\n}\nfunction extractRevFast(raw){\nvar s=String(raw||'');\nvar m=/^\\s*\\{\\s*\"rev\"\\s*:\\s*(\\d+)\\s*(?:,|\\})/.exec(s.slice(0,120));\nif(m){\nvar n=Number(m[1]);\nif(isFinite(n)&&n>=0)return Math.floor(n);\n}\ntry{\nvar obj=JSON.parse(s);\nif(obj&&typeof obj==='object'&&!Array.isArray(obj)){\nvar r=(obj.rev!==undefined)?obj.rev:(obj.meta&&obj.meta.rev);\nvar vn=(typeof r==='number'||(typeof r==='string'&&r.trim()!==''))?Number(r):NaN;\nreturn isFinite(vn)&&vn>=0?Math.floor(vn):0;\n}\n}catch(_){}\nreturn 0;\n}\nfunction doPost(e){\nvar lock=LockService.getScriptLock();\nif(!lock.tryLock(15000))return jsonOut({ok:false,error:'busy'});\ntry{\nif(!e||!e.postData||!e.postData.contents)return jsonOut({ok:false,error:'empty_body'});\nvar b=JSON.parse(e.postData.contents);\nif(!b||typeof b!=='object'||Array.isArray(b))return jsonOut({ok:false,error:'invalid_payload'});\nvar folderName=String(b.folderName||'Lava_Rapido_Cidao_Backups').trim()||'Lava_Rapido_Cidao_Backups';\nvar fileName=String(b.fileName||'cidao_backup.json').trim()||'cidao_backup.json';\nvar folder=getBackupFolder(folderName);\nvar cache=getCache();\nif(b.action==='savePhoto'){\nvar pid=safeId(b.id);\nif(!pid||!isValidPhotoDataUrl(b.dataUrl))return jsonOut({ok:false,error:'invalid_photo'});\nvar pf=getPhotosFolder(folder);\nvar pName=pid+'.txt';\nvar pr=getLatestFile(pf,pName);\nvar savedId='';\nif(pr.latest){\npr.latest.setContent(b.dataUrl);\nsavedId=pr.latest.getId();\nfor(var j=0;j<pr.extras.length;j++){try{pr.extras[j].setTrashed(true);}catch(_){}}\n}else{\nsavedId=pf.createFile(pName,b.dataUrl,MimeType.PLAIN_TEXT).getId();\n}\nif(cache&&savedId){try{cache.put('CIDAO_PH_'+pf.getId()+'_'+pid,savedId,21600);}catch(_){}}\nreturn jsonOut({ok:true,id:pid});\n}\nif(b.action==='deletePhoto'){\nvar dpid=safeId(b.id);\nif(!dpid)return jsonOut({ok:false,error:'invalid_photo'});\nvar dpf=getPhotosFolder(folder);\nvar df=dpf.getFilesByName(dpid+'.txt');\nwhile(df.hasNext()){try{df.next().setTrashed(true);}catch(_){}}\nif(cache){try{cache.remove('CIDAO_PH_'+dpf.getId()+'_'+dpid);}catch(_){}}\nreturn jsonOut({ok:true,id:dpid});\n}\nvar rawPayload='';\nif(typeof b.payload==='string'&&b.payload.trim()){\ntry{\nvar parsed=JSON.parse(b.payload);\nif(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return jsonOut({ok:false,error:'invalid_payload'});\n}catch(_){\nreturn jsonOut({ok:false,error:'invalid_payload'});\n}\nrawPayload=b.payload;\n}else if(b.backup&&typeof b.backup==='object'&&!Array.isArray(b.backup)){\nrawPayload=JSON.stringify(b.backup);\n}else{\nreturn jsonOut({ok:false,error:'invalid_payload'});\n}\nvar res=getMainFile(folder,fileName);\nif(res.latest&&b.baseRev!==undefined&&b.baseRev!==null&&!b.force){\nvar curRaw=res.latest.getBlob().getDataAsString();\nvar cloudRev=extractRevFast(curRaw);\nvar validType=(typeof b.baseRev==='number')||(typeof b.baseRev==='string'&&b.baseRev.trim()!=='');\nvar baseRevNum=validType?Number(b.baseRev):NaN;\nif(!isFinite(baseRevNum)||cloudRev>baseRevNum){\nreturn jsonOut({ok:false,error:'conflict',cloudRev:cloudRev});\n}\n}\nif(res.latest){\nres.latest.setContent(rawPayload);\nfor(var i=0;i<res.extras.length;i++){try{res.extras[i].setTrashed(true);}catch(_){}}\n}else{\nvar created=folder.createFile(fileName,rawPayload,MimeType.PLAIN_TEXT);\nvar mKey='CIDAO_FILE_ID_'+folder.getId()+'_'+fileName;\ntry{PropertiesService.getScriptProperties().setProperty(mKey,created.getId());}catch(_){}\nif(cache){try{cache.put(mKey,created.getId(),21600);}catch(_){}}\n}\nreturn jsonOut({ok:true,rev:extractRevFast(rawPayload),mode:b.action||'legacy'});\n}catch(err){\nreturn jsonOut({ok:false,error:String(err&&err.message||err)});\n}finally{\ntry{lock.releaseLock();}catch(_){}\n}\n}\nfunction doGet(e){\ntry{\nvar p=(e&&e.parameter)||{};\nvar folderName=String(p.folderName||'Lava_Rapido_Cidao_Backups').trim()||'Lava_Rapido_Cidao_Backups';\nvar fileName=String(p.fileName||'cidao_backup.json').trim()||'cidao_backup.json';\nvar folder=getBackupFolder(folderName);\nvar cache=getCache();\nif(p.photoId){\nvar pid=safeId(p.photoId);\nif(!pid)return jsonOut({ok:false,error:'invalid_photo'});\nvar pf=getPhotosFolder(folder);\nvar phKey='CIDAO_PH_'+pf.getId()+'_'+pid;\nvar pFile=null;\nvar cpid=cacheGet(cache,phKey);\nif(cpid){\ntry{var cf=DriveApp.getFileById(cpid);if(cf&&!cf.isTrashed())pFile=cf;}catch(_){}\n}\nif(!pFile){\nvar pr=getLatestFile(pf,pid+'.txt');\npFile=pr.latest;\nif(pFile&&cache){try{cache.put(phKey,pFile.getId(),21600);}catch(_){}}\n}\nif(!pFile)return jsonOut({ok:false,error:'photo_not_found'});\nvar pData=pFile.getBlob().getDataAsString();\nif(!isValidPhotoDataUrl(pData))return jsonOut({ok:false,error:'invalid_photo'});\nreturn jsonOut({ok:true,id:pid,dataUrl:pData});\n}\nif(p.listPhotos==='1'){\nvar lpf=getPhotosFolder(folder);\nvar lf=lpf.getFiles();\nvar seen={},ids=[];\nwhile(lf.hasNext()){\nvar f=lf.next();\nif(f.isTrashed())continue;\nvar nm=f.getName();\nif(nm.slice(-4)==='.txt'){\nvar id=nm.slice(0,-4);\nif(!seen[id]){seen[id]=true;ids.push(id);}\n}\n}\nreturn jsonOut({ok:true,ids:ids});\n}\nvar res=getMainFile(folder,fileName);\nif(!res.latest)return jsonOut({ok:false,error:'file_not_found'});\nvar raw=res.latest.getBlob().getDataAsString();\nif(p.meta==='1'){\nreturn jsonOut({ok:true,rev:extractRevFast(raw),updatedAt:res.latest.getLastUpdated().toISOString()});\n}\ntry{JSON.parse(raw);}catch(_){return jsonOut({ok:false,error:'corrupted_backup'});}\nreturn ContentService.createTextOutput('{\"ok\":true,\"backup\":'+raw+'}').setMimeType(ContentService.MimeType.JSON);\n}catch(err){\nreturn jsonOut({ok:false,error:String(err&&err.message||err)});\n}\n}";
+  const code="function jsonOut(obj){\nreturn ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\nfunction safeId(id){\nvar raw=String(id||'').replace(/[^a-zA-Z0-9_-]/g,'');\nif(!raw)return '';\nif(raw.length<=128)return raw;\nvar h=5381;\nfor(var i=0;i<raw.length;i++){h=((h<<5)+h)^raw.charCodeAt(i);h=h>>>0;}\nreturn raw.slice(0,119)+'_'+h.toString(36);\n}\nfunction getCache(){\ntry{return CacheService.getScriptCache();}catch(_){return null;}\n}\nfunction cacheGet(cache,key){\nif(!cache)return null;\ntry{return cache.get(key);}catch(_){return null;}\n}\nfunction isValidPhotoDataUrl(u){\nif(typeof u!=='string')return false;\nvar m=/^data:image\\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+\\/]+={0,2})$/i.exec(u);\nif(!m)return false;\nvar b64=m[2];\nreturn b64.length>=4&&(b64.length%4===0)&&!/=[^=]/.test(b64);\n}\nfunction getBackupFolder(folderName){\nvar cache=getCache();\nvar cKey='CIDAO_FOLDER_ID_'+folderName;\nvar cfid=cacheGet(cache,cKey);\nif(cfid){\ntry{\nvar cf=DriveApp.getFolderById(cfid);\nif(cf&&!cf.isTrashed())return cf;\n}catch(_){}\n}\nvar props=PropertiesService.getScriptProperties();\nvar fid=props.getProperty(cKey);\nif(fid){\ntry{\nvar f=DriveApp.getFolderById(fid);\nif(f&&!f.isTrashed()){\nif(cache){try{cache.put(cKey,f.getId(),21600);}catch(_){}}\nreturn f;\n}\n}catch(_){}\n}\nvar fs=DriveApp.getFoldersByName(folderName);\nvar latest=null;\nwhile(fs.hasNext()){\nvar cur=fs.next();\nif(cur.isTrashed())continue;\nif(!latest||cur.getLastUpdated().getTime()>latest.getLastUpdated().getTime())latest=cur;\n}\nif(!latest)latest=DriveApp.createFolder(folderName);\ntry{props.setProperty(cKey,latest.getId());}catch(_){}\nif(cache){try{cache.put(cKey,latest.getId(),21600);}catch(_){}}\nreturn latest;\n}\nfunction getPhotosFolder(parentFolder){\nvar cache=getCache();\nvar key='CIDAO_PHOTOS_FOLDER_'+parentFolder.getId();\nvar cfid=cacheGet(cache,key);\nif(cfid){\ntry{\nvar cf=DriveApp.getFolderById(cfid);\nif(cf&&!cf.isTrashed())return cf;\n}catch(_){}\n}\nvar props=PropertiesService.getScriptProperties();\nvar fid=props.getProperty(key);\nif(fid){\ntry{\nvar f=DriveApp.getFolderById(fid);\nif(f&&!f.isTrashed()){\nif(cache){try{cache.put(key,f.getId(),21600);}catch(_){}}\nreturn f;\n}\n}catch(_){}\n}\nvar fs=parentFolder.getFoldersByName('fotos');\nvar pf=null;\nwhile(fs.hasNext()){\nvar cur=fs.next();\nif(!cur.isTrashed()){pf=cur;break;}\n}\nif(!pf)pf=parentFolder.createFolder('fotos');\ntry{props.setProperty(key,pf.getId());}catch(_){}\nif(cache){try{cache.put(key,pf.getId(),21600);}catch(_){}}\nreturn pf;\n}\nfunction getLatestFile(folder,fileName){\nvar fl=folder.getFilesByName(fileName);\nvar latest=null,extras=[];\nwhile(fl.hasNext()){\nvar cur=fl.next();\nif(cur.isTrashed())continue;\nif(!latest||cur.getLastUpdated().getTime()>latest.getLastUpdated().getTime()){\nif(latest)extras.push(latest);\nlatest=cur;\n}else{\nextras.push(cur);\n}\n}\nreturn {latest:latest,extras:extras};\n}\nfunction getMainFile(folder,fileName){\nvar cache=getCache();\nvar key='CIDAO_FILE_ID_'+folder.getId()+'_'+fileName;\nvar cid=cacheGet(cache,key);\nif(cid){\ntry{\nvar cf=DriveApp.getFileById(cid);\nif(cf&&!cf.isTrashed())return {latest:cf,extras:[]};\n}catch(_){}\n}\nvar props=PropertiesService.getScriptProperties();\nvar id=props.getProperty(key);\nif(id){\ntry{\nvar f=DriveApp.getFileById(id);\nif(f&&!f.isTrashed()){\nif(cache){try{cache.put(key,f.getId(),21600);}catch(_){}}\nreturn {latest:f,extras:[]};\n}\n}catch(_){}\n}\nvar res=getLatestFile(folder,fileName);\nif(res.latest){\ntry{props.setProperty(key,res.latest.getId());}catch(_){}\nif(cache){try{cache.put(key,res.latest.getId(),21600);}catch(_){}}\n}\nreturn res;\n}\nfunction extractRevFast(raw){\nvar s=String(raw||'');\nvar m=/^\\s*\\{\\s*\"rev\"\\s*:\\s*(\\d+)\\s*(?:,|\\})/.exec(s.slice(0,120));\nif(m){\nvar n=Number(m[1]);\nif(isFinite(n)&&n>=0)return Math.floor(n);\n}\ntry{\nvar obj=JSON.parse(s);\nif(obj&&typeof obj==='object'&&!Array.isArray(obj)){\nvar r=(obj.rev!==undefined)?obj.rev:(obj.meta&&obj.meta.rev);\nvar vn=(typeof r==='number'||(typeof r==='string'&&r.trim()!==''))?Number(r):NaN;\nreturn isFinite(vn)&&vn>=0?Math.floor(vn):0;\n}\n}catch(_){}\nreturn 0;\n}\nfunction doPost(e){\nvar lock=LockService.getScriptLock();\nif(!lock.tryLock(15000))return jsonOut({ok:false,error:'busy'});\ntry{\nif(!e||!e.postData||!e.postData.contents)return jsonOut({ok:false,error:'empty_body'});\nvar b=JSON.parse(e.postData.contents);\nif(!b||typeof b!=='object'||Array.isArray(b))return jsonOut({ok:false,error:'invalid_payload'});\nvar folderName=String(b.folderName||'Lava_Rapido_Cidao_Backups').trim()||'Lava_Rapido_Cidao_Backups';\nvar fileName=String(b.fileName||'cidao_backup.json').trim()||'cidao_backup.json';\nvar folder=getBackupFolder(folderName);\nvar cache=getCache();\nif(b.action==='savePhoto'){\nvar pid=safeId(b.id);\nif(!pid||!isValidPhotoDataUrl(b.dataUrl))return jsonOut({ok:false,error:'invalid_photo'});\nvar pf=getPhotosFolder(folder);\nvar pName=pid+'.txt';\nvar pr=getLatestFile(pf,pName);\nvar savedId='';\nif(pr.latest){\npr.latest.setContent(b.dataUrl);\nsavedId=pr.latest.getId();\nfor(var j=0;j<pr.extras.length;j++){try{pr.extras[j].setTrashed(true);}catch(_){}}\n}else{\nsavedId=pf.createFile(pName,b.dataUrl,MimeType.PLAIN_TEXT).getId();\n}\nif(cache&&savedId){try{cache.put('CIDAO_PH_'+pf.getId()+'_'+pid,savedId,21600);}catch(_){}}\nreturn jsonOut({ok:true,id:pid});\n}\nif(b.action==='deletePhoto'){\nvar dpid=safeId(b.id);\nif(!dpid)return jsonOut({ok:false,error:'invalid_photo'});\nvar dpf=getPhotosFolder(folder);\nvar df=dpf.getFilesByName(dpid+'.txt');\nwhile(df.hasNext()){try{df.next().setTrashed(true);}catch(_){}}\nif(cache){try{cache.remove('CIDAO_PH_'+dpf.getId()+'_'+dpid);}catch(_){}}\nreturn jsonOut({ok:true,id:dpid});\n}\nvar rawPayload='';\nif(typeof b.payload==='string'&&b.payload.trim()){\ntry{\nvar parsed=JSON.parse(b.payload);\nif(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return jsonOut({ok:false,error:'invalid_payload'});\n}catch(_){\nreturn jsonOut({ok:false,error:'invalid_payload'});\n}\nrawPayload=b.payload;\n}else if(b.backup&&typeof b.backup==='object'&&!Array.isArray(b.backup)){\nrawPayload=JSON.stringify(b.backup);\n}else{\nreturn jsonOut({ok:false,error:'invalid_payload'});\n}\nvar res=getMainFile(folder,fileName);\nif(b.action&&b.action!=='saveBackup'&&b.action!=='savePhoto'&&b.action!=='deletePhoto')return jsonOut({ok:false,error:'unknown_action'});\nif(res.latest&&b.baseRev!==undefined&&b.baseRev!==null&&b.force!==true){\nvar curRaw=res.latest.getBlob().getDataAsString();\nvar cloudRev=extractRevFast(curRaw);\nvar validType=(typeof b.baseRev==='number')||(typeof b.baseRev==='string'&&b.baseRev.trim()!=='');\nvar baseRevNum=validType?Number(b.baseRev):NaN;\nif(!isFinite(baseRevNum)||Math.floor(baseRevNum)!==baseRevNum||baseRevNum<0||cloudRev>baseRevNum){\nreturn jsonOut({ok:false,error:'conflict',cloudRev:cloudRev});\n}\n}\nif(res.latest){\nres.latest.setContent(rawPayload);\nfor(var i=0;i<res.extras.length;i++){try{res.extras[i].setTrashed(true);}catch(_){}}\n}else{\nvar created=folder.createFile(fileName,rawPayload,MimeType.PLAIN_TEXT);\nvar mKey='CIDAO_FILE_ID_'+folder.getId()+'_'+fileName;\ntry{PropertiesService.getScriptProperties().setProperty(mKey,created.getId());}catch(_){}\nif(cache){try{cache.put(mKey,created.getId(),21600);}catch(_){}}\n}\nreturn jsonOut({ok:true,rev:extractRevFast(rawPayload),mode:b.action||'legacy'});\n}catch(err){\nreturn jsonOut({ok:false,error:String(err&&err.message||err)});\n}finally{\ntry{lock.releaseLock();}catch(_){}\n}\n}\nfunction doGet(e){\ntry{\nvar p=(e&&e.parameter)||{};\nvar folderName=String(p.folderName||'Lava_Rapido_Cidao_Backups').trim()||'Lava_Rapido_Cidao_Backups';\nvar fileName=String(p.fileName||'cidao_backup.json').trim()||'cidao_backup.json';\nvar folder=getBackupFolder(folderName);\nvar cache=getCache();\nif(p.photoId){\nvar pid=safeId(p.photoId);\nif(!pid)return jsonOut({ok:false,error:'invalid_photo'});\nvar pf=getPhotosFolder(folder);\nvar phKey='CIDAO_PH_'+pf.getId()+'_'+pid;\nvar pFile=null;\nvar cpid=cacheGet(cache,phKey);\nif(cpid){\ntry{var cf=DriveApp.getFileById(cpid);if(cf&&!cf.isTrashed())pFile=cf;}catch(_){}\n}\nif(!pFile){\nvar pr=getLatestFile(pf,pid+'.txt');\npFile=pr.latest;\nif(pFile&&cache){try{cache.put(phKey,pFile.getId(),21600);}catch(_){}}\n}\nif(!pFile)return jsonOut({ok:false,error:'photo_not_found'});\nvar pData=pFile.getBlob().getDataAsString();\nif(!isValidPhotoDataUrl(pData))return jsonOut({ok:false,error:'invalid_photo'});\nreturn jsonOut({ok:true,id:pid,dataUrl:pData});\n}\nif(p.listPhotos==='1'){\nvar lpf=getPhotosFolder(folder);\nvar lf=lpf.getFiles();\nvar seen={},ids=[];\nwhile(lf.hasNext()){\nvar f=lf.next();\nif(f.isTrashed())continue;\nvar nm=f.getName();\nif(nm.slice(-4)==='.txt'){\nvar id=nm.slice(0,-4);\nif(!seen[id]){seen[id]=true;ids.push(id);}\n}\n}\nreturn jsonOut({ok:true,ids:ids});\n}\nvar res=getMainFile(folder,fileName);\nif(!res.latest)return jsonOut({ok:false,error:'file_not_found'});\nvar raw=res.latest.getBlob().getDataAsString();\nif(p.meta==='1'){\ntry{JSON.parse(raw);}catch(_){return jsonOut({ok:false,error:'corrupted_backup'});}\nreturn jsonOut({ok:true,rev:extractRevFast(raw),updatedAt:res.latest.getLastUpdated().toISOString()});\n}\ntry{JSON.parse(raw);}catch(_){return jsonOut({ok:false,error:'corrupted_backup'});}\nreturn ContentService.createTextOutput('{\"ok\":true,\"backup\":'+raw+'}').setMimeType(ContentService.MimeType.JSON);\n}catch(err){\nreturn jsonOut({ok:false,error:String(err&&err.message||err)});\n}\n}";
   copyTextSafe(code,"📋 Script v2 copiado! Cole e reimplante no script.google.com");
 }
 function scheduleDriveBackup(){
-  if(!isDriveReady())return;
+  if(!isDriveReady()){gdriveCfg.pending=true;saveDriveCfg();return}
   gdriveCfg.pending=true;saveDriveCfg();
   clearTimeout(_driveTimer);
   _driveTimer=setTimeout(()=>syncGoogleDrive(true),8000);
@@ -1442,7 +1456,7 @@ async function applyCloudBackup(parsed){
   state=normalizeLoadedState(parsed.state);
   const rawRev=parsed.rev??parsed.state.rev;
   const revNum=Number(rawRev);
-  state.rev=(rawRev!==null&&rawRev!==undefined&&rawRev!==""&&Number.isFinite(revNum))?revNum:Date.now();
+  state.rev=(rawRev!==null&&rawRev!==undefined&&rawRev!==""&&typeof rawRev!=="boolean"&&Number.isFinite(revNum)&&revNum>=0)?revNum:Date.now();
   const afterRev=state.rev;
   if(parsed.photos&&typeof parsed.photos==="object"&&!Array.isArray(parsed.photos)){
     const validPhotos=Object.entries(parsed.photos).filter(([k,u])=>k&&isValidPhotoDataUrl(u));
@@ -1542,7 +1556,7 @@ async function syncGoogleDrive(silent=false){
         if(!pd||pd.ok!==true)throw new Error((pd&&pd.error)||"drive_error");
         usedFast=false;
       }else{
-        if(pd&&pd.error==="conflict"&&Number.isFinite(Number(pd.cloudRev))){gdriveCfg.lastCloudRev=Number(pd.cloudRev);saveDriveCfg()}
+        if(pd&&pd.error==="conflict"){/* keep lastCloudRev until user pulls cloud */}
         throw new Error((pd&&pd.error)||"drive_error");
       }
     }
@@ -1895,6 +1909,7 @@ let _ccT=null;
 function debouncedCarCat(){clearTimeout(_ccT);_ccT=setTimeout(()=>{carCatLimit=80;renderCarCatalog()},130)}
 function changeCarSize(m,newSz){
   if(!isAdmin())return;
+  if(!["Pequeno","Médio","Grande"].includes(newSz))return;
   const np=round2(posNum(state.carSizePrices[newSz],55));
   state.carSizes[m]=newSz;state.carPrices[m]=np;
   const entry=_carMap&&_carMap.get(norm(m).trim());
@@ -2068,7 +2083,7 @@ async function renderPhotoViewer(){
   if(!arr){closePhotoViewer();return}
   await renderPhotoGrid("pvGrid",arr,"viewer");
 }
-function closePhotoViewer(){document.getElementById("photoViewerModal").classList.add("hidden");galleryCtx=null}
+function closePhotoViewer(){if(_uploadingPhoto){toast("⏳ Aguarde a foto terminar de carregar...");return}document.getElementById("photoViewerModal").classList.add("hidden");galleryCtx=null}
 function openFullPhoto(url,title){if(typeof url!=="string"||!isValidPhotoDataUrl(url))return;document.getElementById("fullPhotoImg").src=url;document.getElementById("fullPhotoTitle").textContent="📸 "+(title||"Foto");document.getElementById("fullPhotoModal").classList.remove("hidden")}
 function closeFullPhoto(){document.getElementById("fullPhotoModal").classList.add("hidden");document.getElementById("fullPhotoImg").src=""}
 
@@ -2186,7 +2201,7 @@ function renderOSExtrasChips(){
 }
 function toggleExtra(k){const i=curExtras.indexOf(k);if(i>=0)curExtras.splice(i,1);else curExtras.push(k);renderOSExtrasChips();recalcOS()}
 function populateProdSelects(){
-  const o=state.products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' ('+brl(p.price)+')'+(p.stock!=null?" [Est:"+p.stock+"]":"")+'</option>').join("")||'<option value="">Sem produtos</option>';
+  const o=state.products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' ('+brl(p.price)+')'+(p.stock!=null?" [Est:"+esc(p.stock)+"]":"")+'</option>').join("")||'<option value="">Sem produtos</option>';
   document.getElementById("osProductSelect").innerHTML=o;
   document.getElementById("qsProductSelect").innerHTML=o;
 }
@@ -2487,7 +2502,7 @@ function saveOS(){
           rw=curType==="rug"?document.getElementById("osRugWidth").value.trim():"",
           rl=curType==="rug"?document.getElementById("osRugLength").value.trim():"",
           ra=curType==="rug"?Math.max(0.1,num(document.getElementById("osRugArea").value,1)):0,
-          rcm=curType==="rug"?(document.getElementById("osRugCalcMode").value||"multiply"):"multiply",
+          rcm=curType==="rug"?(document.getElementById("osRugCalcMode").value==="total_m2"?"total_m2":"multiply"):"multiply",
           rEnt=curType==="rug"?(document.getElementById("osRugEntryDate").value||(ex?(ex.rugEntryDate||ex.date):todayISO())||todayISO()):"",
           rExtRaw=curType==="rug"?(document.getElementById("osRugExitDate").value||""):"",
           rExt=curType==="rug"?(rExtRaw||(document.getElementById("osStatus").value==="Entregue"?todayISO():"")):"",
@@ -2499,6 +2514,7 @@ function saveOS(){
           nt=document.getElementById("osNotes").value.trim(),
           oldPhotoIds=ex?(ex.photos||[]).map(p=>p&&p.id).filter(Boolean):[];
 
+    if(curType==="rug"&&rExt&&rEnt&&rExt<rEnt){toast("⚠️ Data de saída não pode ser anterior à entrada.");return}
     const pickedOSCliId=document.getElementById("osClientId").value||"";
     let linkedClientId=pickedOSCliId||((ex&&norm(cn).trim()===norm(ex.clientName).trim())?ex.clientId:null),linkedClientCpf="";
     if(norm(cn).trim()!=="cliente balcao"){
@@ -2584,7 +2600,7 @@ function waOS(id){
   const it=o.serviceType==="rug"?(rc+" tapete(s) ("+totM2+" m²"+(o.rugCalcMode==="total_m2"?" área total":"")+")"):("veículo *"+(o.carModel||"carro")+"* "+(o.carPlate?"("+o.carPlate+")":""));
   const rugDatesTxt=o.serviceType==="rug"?("\n📥 Entrada: "+fmtDateBR(o.rugEntryDate||o.date)+(o.rugExitDate?" • 📤 Saída: "+fmtDateBR(o.rugExitDate):"")):"";
   const msg="Olá *"+(o.clientName||"Cliente")+"*! 🚿\n\nSeu "+it+(o.color?" ("+o.color+")":"")+" está *"+stTxt+"* no *Lava Rápido Cidão*!"+rugDatesTxt+"\n\n💰 Total: *"+brl(o.totalPrice)+"* ("+(o.paymentStatus||"Pendente")+")";
-  const safeMsg=String(msg==null?"":msg).replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g,"");
+  const safeMsg=String(msg==null?"":msg).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g,m=>m.length===2?m:"");
   try{window.open((ph?"https://wa.me/"+ph+"?text=":"https://wa.me/?text=")+encodeURIComponent(safeMsg),"_blank","noopener,noreferrer")}catch(_){}
 }
 function printOS(id){
@@ -2594,7 +2610,7 @@ function printOS(id){
     const w=window.open("","_blank","width=340,height=600");
     if(!w){toast("Permita pop-ups para imprimir.");return}
     const totM2=calcRugTotalM2(o),dims=(o.rugWidth&&o.rugLength)?(" ("+o.rugWidth+"m x "+o.rugLength+"m)"):"",srv=o.serviceType==="rug"?("Tapete(s): "+(Math.max(1,parseInt(o.rugCount,10)||1))+" un. ["+(o.rugMaterial||"comum")+"] • "+totM2+" m²"+dims+(o.rugCalcMode==="total_m2"?" [total m²]":"")):("Veículo: "+(o.carModel||"-")+" ("+(o.carSize||"Médio")+") | Placa: "+(o.carPlate||"-")),ext=(o.extras&&o.extras.length)?("Adicionais: "+o.extras.map(k=>esc(EXTRA_LABELS[k]||k)).join(", ")):"",pr=(o.products||[]).map(p=>(Math.max(1,parseInt(p.qty,10)||1))+"x "+esc(p.name)+" - "+brl((Math.max(1,parseInt(p.qty,10)||1))*posNum(p.unitPrice,0))).join("<br>"),payBadge=o.paymentStatus==="Pago"?"[PAGO]":"[PENDENTE]";
-    w.document.write("<!DOCTYPE html><html lang='pt-BR'><head><meta charset='UTF-8'><title>OS 80mm</title><style>body{font-family:monospace;width:270px;margin:0 auto;font-size:12px}h2{text-align:center;margin:4px 0}hr{border:none;border-top:1px dashed #000}</style></head><body><h2>LAVA RÁPIDO CIDÃO</h2><hr><div><b>Data:</b> "+esc(fmtDateBR(o.date))+"</div>"+(o.serviceType==="rug"?"<div><b>Entrada:</b> "+esc(fmtDateBR(o.rugEntryDate||o.date))+" | <b>Saída:</b> "+esc(o.rugExitDate?fmtDateBR(o.rugExitDate):"Em aberto")+"</div>":"")+"<div><b>Atendente:</b> "+esc(o.createdBy||"-")+"</div><div><b>Cliente:</b> "+esc(o.clientName)+"</div>"+(o.clientPhone?"<div><b>Fone:</b> "+esc(o.clientPhone)+"</div>":"")+"<div><b>"+esc(srv)+"</b></div>"+(o.color?"<div><b>Cor:</b> "+esc(o.color)+"</div>":"")+(ext?"<div><b>"+ext+"</b></div>":"")+(o.notes?"<div><b>Obs:</b> "+esc(o.notes)+"</div>":"")+(pr?"<hr>"+pr:"")+"<hr><div style='font-size:15px'><b>TOTAL: "+brl(o.totalPrice)+" "+payBadge+"</b></div><div>"+esc(o.status)+" | "+esc(o.paymentStatus||"Pendente")+" ("+esc(o.paymentMethod||"Não informada")+")</div><script>window.onload=function(){window.focus();setTimeout(function(){window.print()},100);}<"+"/script></body></html>");
+    w.document.write("<!DOCTYPE html><html lang='pt-BR'><head><meta charset='UTF-8'><title>OS 80mm</title><style>body{font-family:monospace;width:270px;margin:0 auto;font-size:12px}h2{text-align:center;margin:4px 0}hr{border:none;border-top:1px dashed #000}</style></head><body><h2>LAVA RÁPIDO CIDÃO</h2><hr><div><b>Data:</b> "+esc(fmtDateBR(o.date))+"</div>"+(o.serviceType==="rug"?"<div><b>Entrada:</b> "+esc(fmtDateBR(o.rugEntryDate||o.date))+" | <b>Saída:</b> "+esc(o.rugExitDate?fmtDateBR(o.rugExitDate):"Em aberto")+"</div>":"")+"<div><b>Atendente:</b> "+esc(o.createdBy||"-")+"</div><div><b>Cliente:</b> "+esc(o.clientName)+"</div>"+(o.clientPhone?"<div><b>Fone:</b> "+esc(o.clientPhone)+"</div>":"")+"<div><b>"+esc(srv)+"</b></div>"+(o.color?"<div><b>Cor:</b> "+esc(o.color)+"</div>":"")+(ext?"<div><b>"+ext+"</b></div>":"")+(o.notes?"<div><b>Obs:</b> "+esc(o.notes)+"</div>":"")+(pr?"<hr>"+pr:"")+"<hr><div style='font-size:15px'><b>TOTAL: "+brl(o.totalPrice)+" "+payBadge+"</b></div><div>"+esc(o.status||"Aguardando")+" | "+esc(o.paymentStatus||"Pendente")+" ("+esc(o.paymentMethod||"Não informada")+")</div><script>window.onload=function(){window.focus();setTimeout(function(){window.print()},100);}<"+"/script></body></html>");
     w.document.close();
   }finally{setTimeout(()=>{_printingOS=false},150)}
 }
@@ -2605,7 +2621,7 @@ function printOSA4(id){
     const w=window.open("","_blank","width=780,height=900");
     if(!w){toast("Permita pop-ups para imprimir A4.");return}
     const totM2=calcRugTotalM2(o),dims=(o.rugWidth&&o.rugLength)?(" ("+o.rugWidth+"m × "+o.rugLength+"m)"):"",srv=o.serviceType==="rug"?("Tapete(s): "+(Math.max(1,parseInt(o.rugCount,10)||1))+" un. • Material: "+(o.rugMaterial||"comum")+" • Área: "+totM2+" m²"+dims+(o.rugCalcMode==="total_m2"?" (soma total)":"")):("Veículo: "+(o.carModel||"-")+" ("+(o.carSize||"Médio")+") • Placa: "+(o.carPlate||"-")),ext=(o.extras&&o.extras.length)?o.extras.map(k=>esc(EXTRA_LABELS[k]||k)).join(", "):"Nenhum",prRows=(o.products||[]).map(p=>{const q=Math.max(1,parseInt(p.qty,10)||1);return"<tr><td>"+q+"x "+esc(p.name)+"</td><td style='text-align:right'>"+brl(q*posNum(p.unitPrice,0))+"</td></tr>"}).join("");
-    w.document.write("<!DOCTYPE html><html lang='pt-BR'><head><meta charset='UTF-8'><title>Comprovante A4</title><style>body{font-family:Arial,sans-serif;max-width:720px;margin:24px auto;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccc;padding:8px;font-size:13px}.tot{font-size:18px;font-weight:800;margin-top:14px;text-align:right}</style></head><body><h1>Lava Rápido Cidão</h1><div>Comprovante de Serviço • Data: "+esc(fmtDateBR(o.date))+" • Atendente: "+esc(o.createdBy||"-")+"</div><hr><div><b>Cliente:</b> "+esc(o.clientName)+(o.clientPhone?" • <b>Fone:</b> "+esc(o.clientPhone):"")+"</div><div><b>Serviço:</b> "+esc(srv)+"</div>"+(o.serviceType==="rug"?"<div><b>Entrada:</b> "+esc(fmtDateBR(o.rugEntryDate||o.date))+" • <b>Saída:</b> "+esc(o.rugExitDate?fmtDateBR(o.rugExitDate):"Em aberto")+"</div>":"")+""+(o.color?"<div><b>Cor:</b> "+esc(o.color)+"</div>":"")+(o.serviceType==="car"||(o.extras&&o.extras.length)?"<div><b>Adicionais:</b> "+ext+"</div>":"")+(o.notes?"<div><b>Observações:</b> "+esc(o.notes)+"</div>":"")+(prRows?"<table><thead><tr><th>Produto / Item</th><th style='text-align:right'>Valor</th></tr></thead><tbody>"+prRows+"</tbody></table>":"")+"<div class='tot'>TOTAL: "+brl(o.totalPrice)+" — "+esc(o.paymentStatus||"Pendente")+" ("+esc(o.paymentMethod||"Não informada")+")</div><div>Status da OS: <b>"+esc(o.status)+"</b></div><script>window.onload=function(){window.focus();setTimeout(function(){window.print()},100);}<"+"/script></body></html>");
+    w.document.write("<!DOCTYPE html><html lang='pt-BR'><head><meta charset='UTF-8'><title>Comprovante A4</title><style>body{font-family:Arial,sans-serif;max-width:720px;margin:24px auto;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccc;padding:8px;font-size:13px}.tot{font-size:18px;font-weight:800;margin-top:14px;text-align:right}</style></head><body><h1>Lava Rápido Cidão</h1><div>Comprovante de Serviço • Data: "+esc(fmtDateBR(o.date))+" • Atendente: "+esc(o.createdBy||"-")+"</div><hr><div><b>Cliente:</b> "+esc(o.clientName)+(o.clientPhone?" • <b>Fone:</b> "+esc(o.clientPhone):"")+"</div><div><b>Serviço:</b> "+esc(srv)+"</div>"+(o.serviceType==="rug"?"<div><b>Entrada:</b> "+esc(fmtDateBR(o.rugEntryDate||o.date))+" • <b>Saída:</b> "+esc(o.rugExitDate?fmtDateBR(o.rugExitDate):"Em aberto")+"</div>":"")+""+(o.color?"<div><b>Cor:</b> "+esc(o.color)+"</div>":"")+(o.serviceType==="car"||(o.extras&&o.extras.length)?"<div><b>Adicionais:</b> "+ext+"</div>":"")+(o.notes?"<div><b>Observações:</b> "+esc(o.notes)+"</div>":"")+(prRows?"<table><thead><tr><th>Produto / Item</th><th style='text-align:right'>Valor</th></tr></thead><tbody>"+prRows+"</tbody></table>":"")+"<div class='tot'>TOTAL: "+brl(o.totalPrice)+" — "+esc(o.paymentStatus||"Pendente")+" ("+esc(o.paymentMethod||"Não informada")+")</div><div>Status da OS: <b>"+esc(o.status||"Aguardando")+"</b></div><script>window.onload=function(){window.focus();setTimeout(function(){window.print()},100);}<"+"/script></body></html>");
     w.document.close();
   }finally{setTimeout(()=>{_printingOS=false},150)}
 }
@@ -2667,9 +2683,9 @@ function saveQS(){
   if(!curQS.length){toast("Adicione pelo menos 1 produto à venda.");return}
   _savingQS=true;
   try{
-    reconcileStock([],curQS);
     const t=round2(curQS.reduce((s,i)=>s+posNum(i.qty,0)*posNum(i.unitPrice,0),0));
     if(t<=0){toast("⚠️ Total da venda deve ser maior que zero.");return}
+    reconcileStock([],curQS);
     state.quickSales.unshift({id:uid("qs"),date:todayISO(),clientName:document.getElementById("qsClientName").value.trim()||"Balcão",items:JSON.parse(JSON.stringify(curQS)),paymentMethod:document.getElementById("qsPaymentMethod").value,total:t,createdBy:session?session.name:"Equipe"});
     curQS=[];save();closeQSModal();renderAll();toast("✅ Venda registrada!");
   }finally{_savingQS=false}
@@ -2678,7 +2694,7 @@ function delQuickSale(id){
   if(!isAdmin()||_deletingItem)return;
   const s=state.quickSales.find(x=>x.id===id);if(!s)return;
   openConfirm("Remover Venda","Deseja excluir a venda de \""+(s.clientName||"Balcão")+"\" ("+brl(s.total)+")?",()=>{
-    if(_deletingItem)return;_deletingItem=true;
+    if(!isAdmin()||_deletingItem)return;_deletingItem=true;
     try{
       const cur=state.quickSales.find(x=>x.id===id);
       if(cur)reconcileStock(cur.items||[],[]);
@@ -2864,7 +2880,7 @@ function deleteCurrentClient(){
       const cur=state.clients.find(x=>x.id===id);
       const pendingIds=[...unsavedPhotoIds];unsavedPhotoIds=[];curCliPhotos=[];
       state.clients=state.clients.filter(x=>x.id!==id);
-      (state.vehicles||[]).forEach(v=>{if(v&&v.clientId===id)v.clientId=null});
+      (state.vehicles||[]).forEach(v=>{if(v&&v.clientId===id){v.clientId=null;v.clientName="";v.clientPhone=""}});
       save();
       for(const pid of pendingIds)await safeDelPhoto(pid);
       if(cur){
@@ -3365,7 +3381,7 @@ function delVehicle(id){
           const vCol=norm(v.color).trim();
           const rmIdx=(cl.vehicles||[]).findIndex(cv=>(vPl&&normPlate(cv.plate)===vPl)||(!vPl&&!normPlate(cv.plate)&&norm(cv.model).trim()===vMod&&(!vCol||norm(cv.color).trim()===vCol)));
           if(rmIdx>=0)cl.vehicles.splice(rmIdx,1);
-          if((vPl&&normPlate(cl.plate)===vPl)||(!vPl&&!normPlate(cl.plate)&&norm(cl.carModel).trim()===norm(v.model).trim())){
+          if((vPl&&normPlate(cl.plate)===vPl)||(!vPl&&!normPlate(cl.plate)&&norm(cl.carModel).trim()===norm(v.model).trim()&&(!vCol||norm(cl.color).trim()===vCol))){
             const nextV=(cl.vehicles||[])[0]||null;
             cl.plate=nextV?(nextV.plate||""):"";
             cl.carModel=nextV?(nextV.model||""):"";
@@ -3923,7 +3939,7 @@ function setRetentionTab(tab){
 }
 function openRetentionWA(phone,msg){
   const ph=formatWAPhone(phone||"");
-  const safeMsg=String(msg==null?"":msg).replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g,"");
+  const safeMsg=String(msg==null?"":msg).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g,m=>m.length===2?m:"");
   try{window.open((ph?"https://wa.me/"+ph+"?text=":"https://wa.me/?text=")+encodeURIComponent(safeMsg),"_blank","noopener,noreferrer")}catch(_){}
 }
 function renderRetentionModal(){

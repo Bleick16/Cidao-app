@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cidao-pwa-v163';
+const CACHE_NAME = 'cidao-pwa-v166';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

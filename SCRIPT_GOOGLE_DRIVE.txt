@@ -200,12 +200,13 @@ function doPost(e){
       return jsonOut({ok:false,error:'invalid_payload'});
     }
     var res=getMainFile(folder,fileName);
-    if(res.latest&&b.baseRev!==undefined&&b.baseRev!==null&&!b.force){
+    if(b.action&&b.action!=='saveBackup'&&b.action!=='savePhoto'&&b.action!=='deletePhoto')return jsonOut({ok:false,error:'unknown_action'});
+    if(res.latest&&b.baseRev!==undefined&&b.baseRev!==null&&b.force!==true){
       var curRaw=res.latest.getBlob().getDataAsString();
       var cloudRev=extractRevFast(curRaw);
       var validType=(typeof b.baseRev==='number')||(typeof b.baseRev==='string'&&b.baseRev.trim()!=='');
       var baseRevNum=validType?Number(b.baseRev):NaN;
-      if(!isFinite(baseRevNum)||cloudRev>baseRevNum){
+      if(!isFinite(baseRevNum)||Math.floor(baseRevNum)!==baseRevNum||baseRevNum<0||cloudRev>baseRevNum){
         return jsonOut({ok:false,error:'conflict',cloudRev:cloudRev});
       }
     }
@@ -271,6 +272,7 @@ function doGet(e){
     if(!res.latest)return jsonOut({ok:false,error:'file_not_found'});
     var raw=res.latest.getBlob().getDataAsString();
     if(p.meta==='1'){
+      try{JSON.parse(raw);}catch(_){return jsonOut({ok:false,error:'corrupted_backup'});}
       return jsonOut({ok:true,rev:extractRevFast(raw),updatedAt:res.latest.getLastUpdated().toISOString()});
     }
     try{JSON.parse(raw);}catch(_){return jsonOut({ok:false,error:'corrupted_backup'});}
