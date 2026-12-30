@@ -1,279 +1,140 @@
-function jsonOut(obj){
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+// =========================================================================
+// SCRIPT DE BACKUP AUTOMÁTICO DO BLEICK NO GOOGLE DRIVE (v10.10)
+// =========================================================================
+const FOLDER_NAME = 'Bleick_Backups';
+const CURRENT_FILE = 'bleick_dados_atual.json';
+const MAX_SNAPSHOTS = 30;
+
+function getOrCreateFolder_() {
+  const folders = DriveApp.getFoldersByName(FOLDER_NAME);
+  if (folders.hasNext()) return folders.next();
+  return DriveApp.createFolder(FOLDER_NAME);
 }
-function safeId(id){
-  var raw=String(id||'').replace(/[^a-zA-Z0-9_-]/g,'');
-  if(!raw)return '';
-  if(raw.length<=128)return raw;
-  var h=5381;
-  for(var i=0;i<raw.length;i++){h=((h<<5)+h)^raw.charCodeAt(i);h=h>>>0;}
-  return raw.slice(0,119)+'_'+h.toString(36);
-}
-function getCache(){
-  try{return CacheService.getScriptCache();}catch(_){return null;}
-}
-function cacheGet(cache,key){
-  if(!cache)return null;
-  try{return cache.get(key);}catch(_){return null;}
-}
-function isValidPhotoDataUrl(u){
-  if(typeof u!=='string')return false;
-  var m=/^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+\/]+={0,2})$/i.exec(u);
-  if(!m)return false;
-  var b64=m[2];
-  return b64.length>=16&&(b64.length%4===0)&&!/=[^=]/.test(b64);
-}
-function getBackupFolder(folderName){
-  var cache=getCache();
-  var cKey='CIDAO_FOLDER_ID_'+folderName;
-  var cfid=cacheGet(cache,cKey);
-  if(cfid){
-    try{
-      var cf=DriveApp.getFolderById(cfid);
-      if(cf&&!cf.isTrashed())return cf;
-    }catch(_){}
+
+function getLatestFileByName_(folder, fileName) {
+  const files = folder.getFilesByName(fileName);
+  const matches = [];
+  while (files.hasNext()) {
+    const f = files.next();
+    matches.push({ file: f, time: f.getLastUpdated().getTime() });
   }
-  var props=null,fid=null;
-  try{props=PropertiesService.getScriptProperties();fid=props.getProperty(cKey);}catch(_){}
-  if(fid){
-    try{
-      var f=DriveApp.getFolderById(fid);
-      if(f&&!f.isTrashed()){
-        if(cache){try{cache.put(cKey,f.getId(),21600);}catch(_){}}
-        return f;
+  if (matches.length === 0) return { latest: null, duplicates: [] };
+  if (matches.length > 1) {
+    matches.sort(function(a, b) { return b.time - a.time; });
+  }
+  return {
+    latest: matches[0].file,
+    duplicates: matches.slice(1).map(function(m) { return m.file; })
+  };
+}
+
+function upsertJsonFile_(folder, fileName, content) {
+  const found = getLatestFileByName_(folder, fileName);
+  if (found.latest) {
+    found.latest.setContent(content);
+    for (var i = 0; i < found.duplicates.length; i++) {
+      found.duplicates[i].setTrashed(true);
+    }
+    return found.latest;
+  }
+  return folder.createFile(fileName, content, MimeType.PLAIN_TEXT);
+}
+
+function cleanupOldSnapshots_(folder) {
+  const files = folder.getFiles();
+  const snapshots = [];
+  while (files.hasNext()) {
+    const f = files.next();
+    const name = f.getName();
+    if (name !== CURRENT_FILE && name.indexOf('bleick_') === 0) {
+      snapshots.push({ file: f, time: f.getLastUpdated().getTime() });
+    }
+  }
+  if (snapshots.length <= MAX_SNAPSHOTS) return;
+  snapshots.sort(function(a, b) { return b.time - a.time; });
+  for (var i = MAX_SNAPSHOTS; i < snapshots.length; i++) {
+    snapshots[i].file.setTrashed(true);
+  }
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  const acquired = lock.tryLock(15000);
+  if (!acquired) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: 'Backup em andamento, tente novamente.' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  try {
+    const rawBody = (e && e.postData && e.postData.contents) ? e.postData.contents : '';
+    if (!rawBody) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: 'Corpo da requisição vazio.' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    const payload = JSON.parse(rawBody);
+    if (!payload || typeof payload !== 'object' || !payload.data) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: 'Payload de backup inválido.' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    const folder = getOrCreateFolder_();
+    const pretty = JSON.stringify(payload.data, null, 2);
+    upsertJsonFile_(folder, CURRENT_FILE, pretty);
+
+    const now = new Date();
+    const dateStamp = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    const ver = String(payload.appVersion || '10.10').replace(/[^0-9a-zA-Z._-]/g, '');
+
+    if (payload.reason === 'atualizacao_app' || payload.reason === 'pre_atualizacao_app') {
+      const timeStamp = Utilities.formatDate(now, Session.getScriptTimeZone(), 'HHmm');
+      const updateFile = 'bleick_atualizacao_v' + ver + '_' + dateStamp + '_' + timeStamp + '.json';
+      upsertJsonFile_(folder, updateFile, pretty);
+    } else {
+      const dailyFile = 'bleick_dia_' + dateStamp + '_v' + ver + '.json';
+      upsertJsonFile_(folder, dailyFile, pretty);
+    }
+
+    cleanupOldSnapshots_(folder);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, status: 'Bleick Drive Backup v10.01 ativo' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    if (acquired) lock.releaseLock();
+  }
+}
+
+function doGet(e) {
+  try {
+    const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'restore';
+    const folder = getOrCreateFolder_();
+
+    if (action === 'restore') {
+      const found = getLatestFileByName_(folder, CURRENT_FILE);
+      if (!found.latest) {
+        return ContentService
+          .createTextOutput(JSON.stringify({ ok: false, error: 'Nenhum backup encontrado na pasta Bleick_Backups.' }))
+          .setMimeType(ContentService.MimeType.JSON);
       }
-    }catch(_){}
-  }
-  var fs=DriveApp.getFoldersByName(folderName);
-  var latest=null;
-  while(fs.hasNext()){
-    var cur=fs.next();
-    if(cur.isTrashed())continue;
-    if(!latest||cur.getLastUpdated().getTime()>latest.getLastUpdated().getTime())latest=cur;
-  }
-  if(!latest)latest=DriveApp.createFolder(folderName);
-  if(props){try{props.setProperty(cKey,latest.getId());}catch(_){}}
-  if(cache){try{cache.put(cKey,latest.getId(),21600);}catch(_){}}
-  return latest;
-}
-function getPhotosFolder(parentFolder){
-  var cache=getCache();
-  var key='CIDAO_PHOTOS_FOLDER_'+parentFolder.getId();
-  var cfid=cacheGet(cache,key);
-  if(cfid){
-    try{
-      var cf=DriveApp.getFolderById(cfid);
-      if(cf&&!cf.isTrashed())return cf;
-    }catch(_){}
-  }
-  var props=null,fid=null;
-  try{props=PropertiesService.getScriptProperties();fid=props.getProperty(key);}catch(_){}
-  if(fid){
-    try{
-      var f=DriveApp.getFolderById(fid);
-      if(f&&!f.isTrashed()){
-        if(cache){try{cache.put(key,f.getId(),21600);}catch(_){}}
-        return f;
-      }
-    }catch(_){}
-  }
-  var fs=parentFolder.getFoldersByName('fotos');
-  var pf=null;
-  while(fs.hasNext()){
-    var cur=fs.next();
-    if(!cur.isTrashed()){pf=cur;break;}
-  }
-  if(!pf)pf=parentFolder.createFolder('fotos');
-  if(props){try{props.setProperty(key,pf.getId());}catch(_){}}
-  if(cache){try{cache.put(key,pf.getId(),21600);}catch(_){}}
-  return pf;
-}
-function getLatestFile(folder,fileName){
-  var fl=folder.getFilesByName(fileName);
-  var latest=null,extras=[];
-  while(fl.hasNext()){
-    var cur=fl.next();
-    if(cur.isTrashed())continue;
-    if(!latest||cur.getLastUpdated().getTime()>latest.getLastUpdated().getTime()){
-      if(latest)extras.push(latest);
-      latest=cur;
-    }else{
-      extras.push(cur);
+      const content = found.latest.getBlob().getDataAsString('UTF-8');
+      return ContentService
+        .createTextOutput(content)
+        .setMimeType(ContentService.MimeType.JSON);
     }
-  }
-  return {latest:latest,extras:extras};
-}
-function getMainFile(folder,fileName){
-  var cache=getCache();
-  var key='CIDAO_FILE_ID_'+folder.getId()+'_'+fileName;
-  var cid=cacheGet(cache,key);
-  if(cid){
-    try{
-      var cf=DriveApp.getFileById(cid);
-      if(cf&&!cf.isTrashed())return {latest:cf,extras:[]};
-    }catch(_){}
-  }
-  var props=null,id=null;
-  try{props=PropertiesService.getScriptProperties();id=props.getProperty(key);}catch(_){}
-  if(id){
-    try{
-      var f=DriveApp.getFileById(id);
-      if(f&&!f.isTrashed()){
-        if(cache){try{cache.put(key,f.getId(),21600);}catch(_){}}
-        return {latest:f,extras:[]};
-      }
-    }catch(_){}
-  }
-  var res=getLatestFile(folder,fileName);
-  if(res.latest){
-    if(props){try{props.setProperty(key,res.latest.getId());}catch(_){}}
-    if(cache){try{cache.put(key,res.latest.getId(),21600);}catch(_){}}
-  }
-  return res;
-}
-function extractRevFast(raw){
-  var s=String(raw||'');
-  try{
-    var obj=JSON.parse(s);
-    if(obj&&typeof obj==='object'&&!Array.isArray(obj)){
-      var r=(obj.rev!==undefined&&obj.rev!==null)?obj.rev:(obj.meta&&obj.meta.rev);
-      var vn=(typeof r==='number'||(typeof r==='string'&&r.trim()!==''))?Number(r):NaN;
-      return isFinite(vn)&&vn>=0?Math.floor(vn):0;
-    }
-  }catch(_){}
-  return 0;
-}
-function doPost(e){
-  var lock=LockService.getScriptLock();
-  if(!lock.tryLock(15000))return jsonOut({ok:false,error:'busy'});
-  try{
-    if(!e||!e.postData||!e.postData.contents)return jsonOut({ok:false,error:'empty_body'});
-    var b=JSON.parse(e.postData.contents);
-    if(!b||typeof b!=='object'||Array.isArray(b))return jsonOut({ok:false,error:'invalid_payload'});
-    if(b.action&&b.action!=='saveBackup'&&b.action!=='saveState'&&b.action!=='savePhoto'&&b.action!=='deletePhoto')return jsonOut({ok:false,error:'unknown_action'});
-    var folderName=String(b.folderName||'Lava_Rapido_Cidao_Backups').trim()||'Lava_Rapido_Cidao_Backups';
-    var fileName=String(b.fileName||'cidao_backup.json').trim()||'cidao_backup.json';
-    var folder=getBackupFolder(folderName);
-    var cache=getCache();
-    if(b.action==='savePhoto'){
-      var pid=safeId(b.id);
-      if(!pid||!isValidPhotoDataUrl(b.dataUrl))return jsonOut({ok:false,error:'invalid_photo'});
-      var pf=getPhotosFolder(folder);
-      var pName=pid+'.txt';
-      var pr=getLatestFile(pf,pName);
-      var savedId='';
-      if(pr.latest){
-        pr.latest.setContent(b.dataUrl);
-        savedId=pr.latest.getId();
-        for(var j=0;j<pr.extras.length;j++){try{pr.extras[j].setTrashed(true);}catch(_){}}
-      }else{
-        savedId=pf.createFile(pName,b.dataUrl,MimeType.PLAIN_TEXT).getId();
-      }
-      if(cache&&savedId){try{cache.put('CIDAO_PH_'+pf.getId()+'_'+pid,savedId,21600);}catch(_){}}
-      return jsonOut({ok:true,id:pid});
-    }
-    if(b.action==='deletePhoto'){
-      var dpid=safeId(b.id);
-      if(!dpid)return jsonOut({ok:false,error:'invalid_photo'});
-      var dpf=getPhotosFolder(folder);
-      var df=dpf.getFilesByName(dpid+'.txt');
-      while(df.hasNext()){try{df.next().setTrashed(true);}catch(_){}}
-      if(cache){try{cache.remove('CIDAO_PH_'+dpf.getId()+'_'+dpid);}catch(_){}}
-      return jsonOut({ok:true,id:dpid});
-    }
-    var rawPayload='';
-    if(typeof b.payload==='string'&&b.payload.trim()){
-      try{
-        var parsed=JSON.parse(b.payload);
-        if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return jsonOut({ok:false,error:'invalid_payload'});
-      }catch(_){
-        return jsonOut({ok:false,error:'invalid_payload'});
-      }
-      rawPayload=b.payload;
-    }else if(b.backup&&typeof b.backup==='object'&&!Array.isArray(b.backup)){
-      rawPayload=JSON.stringify(b.backup);
-    }else{
-      return jsonOut({ok:false,error:'invalid_payload'});
-    }
-    var res=getMainFile(folder,fileName);
-    if(res.latest&&b.baseRev!==undefined&&b.baseRev!==null&&b.force!==true){
-      var curRaw=res.latest.getBlob().getDataAsString();
-      var cloudRev=extractRevFast(curRaw);
-      var validType=(typeof b.baseRev==='number')||(typeof b.baseRev==='string'&&b.baseRev.trim()!=='');
-      var baseRevNum=validType?Number(b.baseRev):NaN;
-      if(!isFinite(baseRevNum)||Math.floor(baseRevNum)!==baseRevNum||baseRevNum<0||cloudRev>baseRevNum){
-        return jsonOut({ok:false,error:'conflict',cloudRev:cloudRev});
-      }
-    }
-    if(res.latest){
-      res.latest.setContent(rawPayload);
-      for(var i=0;i<res.extras.length;i++){try{res.extras[i].setTrashed(true);}catch(_){}}
-    }else{
-      var created=folder.createFile(fileName,rawPayload,MimeType.PLAIN_TEXT);
-      var mKey='CIDAO_FILE_ID_'+folder.getId()+'_'+fileName;
-      try{PropertiesService.getScriptProperties().setProperty(mKey,created.getId());}catch(_){}
-      if(cache){try{cache.put(mKey,created.getId(),21600);}catch(_){}}
-    }
-    return jsonOut({ok:true,rev:extractRevFast(rawPayload),mode:b.action||'legacy'});
-  }catch(err){
-    return jsonOut({ok:false,error:String(err&&err.message||err)});
-  }finally{
-    try{lock.releaseLock();}catch(_){}
-  }
-}
-function doGet(e){
-  try{
-    var p=(e&&e.parameter)||{};
-    var folderName=String(p.folderName||'Lava_Rapido_Cidao_Backups').trim()||'Lava_Rapido_Cidao_Backups';
-    var fileName=String(p.fileName||'cidao_backup.json').trim()||'cidao_backup.json';
-    var folder=getBackupFolder(folderName);
-    var cache=getCache();
-    if(p.photoId){
-      var pid=safeId(p.photoId);
-      if(!pid)return jsonOut({ok:false,error:'invalid_photo'});
-      var pf=getPhotosFolder(folder);
-      var phKey='CIDAO_PH_'+pf.getId()+'_'+pid;
-      var pFile=null;
-      var cpid=cacheGet(cache,phKey);
-      if(cpid){
-        try{var cf=DriveApp.getFileById(cpid);if(cf&&!cf.isTrashed())pFile=cf;}catch(_){}
-      }
-      if(!pFile){
-        var pr=getLatestFile(pf,pid+'.txt');
-        pFile=pr.latest;
-        if(pFile&&cache){try{cache.put(phKey,pFile.getId(),21600);}catch(_){}}
-      }
-      if(!pFile)return jsonOut({ok:false,error:'photo_not_found'});
-      var pData=pFile.getBlob().getDataAsString();
-      if(!isValidPhotoDataUrl(pData))return jsonOut({ok:false,error:'invalid_photo'});
-      return jsonOut({ok:true,id:pid,dataUrl:pData});
-    }
-    if(p.listPhotos==='1'){
-      var lpf=getPhotosFolder(folder);
-      var lf=lpf.getFiles();
-      var seen=Object.create(null),ids=[];
-      while(lf.hasNext()){
-        var f=lf.next();
-        if(f.isTrashed())continue;
-        var nm=f.getName();
-        if(nm.slice(-4)==='.txt'){
-          var id=nm.slice(0,-4);
-          if(id&&!seen[id]){seen[id]=true;ids.push(id);}
-        }
-      }
-      return jsonOut({ok:true,ids:ids});
-    }
-    var res=getMainFile(folder,fileName);
-    if(!res.latest)return jsonOut({ok:false,error:'file_not_found'});
-    var raw=res.latest.getBlob().getDataAsString();
-    var parsedRaw;
-    try{parsedRaw=JSON.parse(raw);}catch(_){return jsonOut({ok:false,error:'corrupted_backup'});}
-    if(!parsedRaw||typeof parsedRaw!=='object'||Array.isArray(parsedRaw))return jsonOut({ok:false,error:'corrupted_backup'});
-    if(p.meta==='1'){
-      return jsonOut({ok:true,rev:extractRevFast(raw),updatedAt:res.latest.getLastUpdated().toISOString()});
-    }
-    return ContentService.createTextOutput('{"ok":true,"backup":'+raw+'}').setMimeType(ContentService.MimeType.JSON);
-  }catch(err){
-    return jsonOut({ok:false,error:String(err&&err.message||err)});
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, status: 'Bleick Drive Backup v10.01 ativo' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
 }
