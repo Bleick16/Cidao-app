@@ -21,7 +21,7 @@ function isValidPhotoDataUrl(u){
   var m=/^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+\/]+={0,2})$/i.exec(u);
   if(!m)return false;
   var b64=m[2];
-  return b64.length>=4&&(b64.length%4===0)&&!/=[^=]/.test(b64);
+  return b64.length>=16&&(b64.length%4===0)&&!/=[^=]/.test(b64);
 }
 function getBackupFolder(folderName){
   var cache=getCache();
@@ -33,8 +33,8 @@ function getBackupFolder(folderName){
       if(cf&&!cf.isTrashed())return cf;
     }catch(_){}
   }
-  var props=PropertiesService.getScriptProperties();
-  var fid=props.getProperty(cKey);
+  var props=null,fid=null;
+  try{props=PropertiesService.getScriptProperties();fid=props.getProperty(cKey);}catch(_){}
   if(fid){
     try{
       var f=DriveApp.getFolderById(fid);
@@ -52,7 +52,7 @@ function getBackupFolder(folderName){
     if(!latest||cur.getLastUpdated().getTime()>latest.getLastUpdated().getTime())latest=cur;
   }
   if(!latest)latest=DriveApp.createFolder(folderName);
-  try{props.setProperty(cKey,latest.getId());}catch(_){}
+  if(props){try{props.setProperty(cKey,latest.getId());}catch(_){}}
   if(cache){try{cache.put(cKey,latest.getId(),21600);}catch(_){}}
   return latest;
 }
@@ -66,8 +66,8 @@ function getPhotosFolder(parentFolder){
       if(cf&&!cf.isTrashed())return cf;
     }catch(_){}
   }
-  var props=PropertiesService.getScriptProperties();
-  var fid=props.getProperty(key);
+  var props=null,fid=null;
+  try{props=PropertiesService.getScriptProperties();fid=props.getProperty(key);}catch(_){}
   if(fid){
     try{
       var f=DriveApp.getFolderById(fid);
@@ -84,7 +84,7 @@ function getPhotosFolder(parentFolder){
     if(!cur.isTrashed()){pf=cur;break;}
   }
   if(!pf)pf=parentFolder.createFolder('fotos');
-  try{props.setProperty(key,pf.getId());}catch(_){}
+  if(props){try{props.setProperty(key,pf.getId());}catch(_){}}
   if(cache){try{cache.put(key,pf.getId(),21600);}catch(_){}}
   return pf;
 }
@@ -113,8 +113,8 @@ function getMainFile(folder,fileName){
       if(cf&&!cf.isTrashed())return {latest:cf,extras:[]};
     }catch(_){}
   }
-  var props=PropertiesService.getScriptProperties();
-  var id=props.getProperty(key);
+  var props=null,id=null;
+  try{props=PropertiesService.getScriptProperties();id=props.getProperty(key);}catch(_){}
   if(id){
     try{
       var f=DriveApp.getFileById(id);
@@ -126,22 +126,17 @@ function getMainFile(folder,fileName){
   }
   var res=getLatestFile(folder,fileName);
   if(res.latest){
-    try{props.setProperty(key,res.latest.getId());}catch(_){}
+    if(props){try{props.setProperty(key,res.latest.getId());}catch(_){}}
     if(cache){try{cache.put(key,res.latest.getId(),21600);}catch(_){}}
   }
   return res;
 }
 function extractRevFast(raw){
   var s=String(raw||'');
-  var m=/^\s*\{\s*"rev"\s*:\s*(\d+)\s*(?:,|\})/.exec(s.slice(0,120));
-  if(m){
-    var n=Number(m[1]);
-    if(isFinite(n)&&n>=0)return Math.floor(n);
-  }
   try{
     var obj=JSON.parse(s);
     if(obj&&typeof obj==='object'&&!Array.isArray(obj)){
-      var r=(obj.rev!==undefined)?obj.rev:(obj.meta&&obj.meta.rev);
+      var r=(obj.rev!==undefined&&obj.rev!==null)?obj.rev:(obj.meta&&obj.meta.rev);
       var vn=(typeof r==='number'||(typeof r==='string'&&r.trim()!==''))?Number(r):NaN;
       return isFinite(vn)&&vn>=0?Math.floor(vn):0;
     }
@@ -155,6 +150,7 @@ function doPost(e){
     if(!e||!e.postData||!e.postData.contents)return jsonOut({ok:false,error:'empty_body'});
     var b=JSON.parse(e.postData.contents);
     if(!b||typeof b!=='object'||Array.isArray(b))return jsonOut({ok:false,error:'invalid_payload'});
+    if(b.action&&b.action!=='saveBackup'&&b.action!=='saveState'&&b.action!=='savePhoto'&&b.action!=='deletePhoto')return jsonOut({ok:false,error:'unknown_action'});
     var folderName=String(b.folderName||'Lava_Rapido_Cidao_Backups').trim()||'Lava_Rapido_Cidao_Backups';
     var fileName=String(b.fileName||'cidao_backup.json').trim()||'cidao_backup.json';
     var folder=getBackupFolder(folderName);
@@ -200,7 +196,6 @@ function doPost(e){
       return jsonOut({ok:false,error:'invalid_payload'});
     }
     var res=getMainFile(folder,fileName);
-    if(b.action&&b.action!=='saveBackup'&&b.action!=='savePhoto'&&b.action!=='deletePhoto')return jsonOut({ok:false,error:'unknown_action'});
     if(res.latest&&b.baseRev!==undefined&&b.baseRev!==null&&b.force!==true){
       var curRaw=res.latest.getBlob().getDataAsString();
       var cloudRev=extractRevFast(curRaw);
@@ -256,14 +251,14 @@ function doGet(e){
     if(p.listPhotos==='1'){
       var lpf=getPhotosFolder(folder);
       var lf=lpf.getFiles();
-      var seen={},ids=[];
+      var seen=Object.create(null),ids=[];
       while(lf.hasNext()){
         var f=lf.next();
         if(f.isTrashed())continue;
         var nm=f.getName();
         if(nm.slice(-4)==='.txt'){
           var id=nm.slice(0,-4);
-          if(!seen[id]){seen[id]=true;ids.push(id);}
+          if(id&&!seen[id]){seen[id]=true;ids.push(id);}
         }
       }
       return jsonOut({ok:true,ids:ids});
@@ -271,11 +266,12 @@ function doGet(e){
     var res=getMainFile(folder,fileName);
     if(!res.latest)return jsonOut({ok:false,error:'file_not_found'});
     var raw=res.latest.getBlob().getDataAsString();
+    var parsedRaw;
+    try{parsedRaw=JSON.parse(raw);}catch(_){return jsonOut({ok:false,error:'corrupted_backup'});}
+    if(!parsedRaw||typeof parsedRaw!=='object'||Array.isArray(parsedRaw))return jsonOut({ok:false,error:'corrupted_backup'});
     if(p.meta==='1'){
-      try{JSON.parse(raw);}catch(_){return jsonOut({ok:false,error:'corrupted_backup'});}
       return jsonOut({ok:true,rev:extractRevFast(raw),updatedAt:res.latest.getLastUpdated().toISOString()});
     }
-    try{JSON.parse(raw);}catch(_){return jsonOut({ok:false,error:'corrupted_backup'});}
     return ContentService.createTextOutput('{"ok":true,"backup":'+raw+'}').setMimeType(ContentService.MimeType.JSON);
   }catch(err){
     return jsonOut({ok:false,error:String(err&&err.message||err)});

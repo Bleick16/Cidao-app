@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cidao-pwa-v166';
+const CACHE_NAME = 'cidao-pwa-v168';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -78,7 +78,8 @@ self.addEventListener('fetch', e => {
       const fetchAndCache = () => (isManifest ? fetch(e.request, { cache: 'no-cache' }) : fetch(e.request)).then(r => {
         if (r && r.status === 200 && r.type === 'basic') {
           const cl = r.clone();
-          e.waitUntil(caches.open(CACHE_NAME).then(ca => ca.put(e.request, cl)).catch(() => {}));
+          const cacheKey = isManifest ? './manifest.json' : e.request;
+          e.waitUntil(caches.open(CACHE_NAME).then(ca => ca.put(cacheKey, cl)).catch(() => {}));
         }
         return r;
       }).catch(() => cached || new Response('', { status: 503, headers: { 'Content-Type': 'text/plain;charset=utf-8' } }));
