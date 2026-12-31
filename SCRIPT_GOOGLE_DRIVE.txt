@@ -1,5 +1,32 @@
+// =========================================================================
+// Google Apps Script — Lava Rápido Cidão (v180 Hardened + Multi-Device)
+// RECOMENDADO: defina um token secreto forte abaixo OU nas Propriedades do
+// Script com a chave "CIDAO_API_TOKEN" e informe o mesmo token no app.
+// =========================================================================
+var FOLDER_NAME = 'Lava_Rapido_Cidao_Backups';
+var FILE_NAME = 'cidao_backup.json';
+var API_TOKEN = '';
+var MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+var MAX_PHOTO_BYTES = 1572864;
+
 function jsonOut(obj){
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+function timingSafeEq(a,b){
+  var sa=String(a||''),sb=String(b||'');
+  var len=Math.max(sa.length,sb.length);
+  var diff=sa.length^sb.length;
+  for(var i=0;i<len;i++){
+    diff|=(sa.charCodeAt(i)||0)^(sb.charCodeAt(i)||0);
+  }
+  return diff===0&&sa.length>0;
+}
+function isAuthorized(suppliedToken){
+  var expected='';
+  try{expected=String(PropertiesService.getScriptProperties().getProperty('CIDAO_API_TOKEN')||'').trim();}catch(_){}
+  if(!expected)expected=String(API_TOKEN||'').trim();
+  if(!expected)return true;
+  return timingSafeEq(String(suppliedToken||'').trim(),expected);
 }
 function safeId(id){
   var raw=String(id||'').replace(/[^a-zA-Z0-9_-]/g,'');
@@ -16,74 +43,99 @@ function cacheGet(cache,key){
   if(!cache)return null;
   try{return cache.get(key);}catch(_){return null;}
 }
+function hasParent(item,parentId){
+  try{
+    var ps=item.getParents();
+    while(ps.hasNext()){
+      if(ps.next().getId()===parentId)return true;
+    }
+  }catch(_){}
+  return false;
+}
 function isValidPhotoDataUrl(u){
-  if(typeof u!=='string')return false;
+  if(typeof u!=='string'||u.length>MAX_PHOTO_BYTES)return false;
   var m=/^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+\/]+={0,2})$/i.exec(u);
   if(!m)return false;
   var b64=m[2];
   return b64.length>=16&&(b64.length%4===0)&&!/=[^=]/.test(b64);
 }
-function getBackupFolder(folderName){
+function getBackupFolder(createIfMissing){
   var cache=getCache();
-  var cKey='CIDAO_FOLDER_ID_'+folderName;
+  var cKey='CIDAO_FOLDER_ID_'+FOLDER_NAME;
+  var props=null;
+  try{props=PropertiesService.getScriptProperties();}catch(_){}
   var cfid=cacheGet(cache,cKey);
   if(cfid){
     try{
       var cf=DriveApp.getFolderById(cfid);
-      if(cf&&!cf.isTrashed())return cf;
+      if(cf&&!cf.isTrashed()&&cf.getName()===FOLDER_NAME)return cf;
     }catch(_){}
+    if(cache){try{cache.remove(cKey);}catch(_){}}
   }
-  var props=null,fid=null;
-  try{props=PropertiesService.getScriptProperties();fid=props.getProperty(cKey);}catch(_){}
+  var fid=null;
+  if(props){try{fid=props.getProperty(cKey);}catch(_){}}
   if(fid){
     try{
       var f=DriveApp.getFolderById(fid);
-      if(f&&!f.isTrashed()){
+      if(f&&!f.isTrashed()&&f.getName()===FOLDER_NAME){
         if(cache){try{cache.put(cKey,f.getId(),21600);}catch(_){}}
         return f;
       }
     }catch(_){}
+    if(props){try{props.deleteProperty(cKey);}catch(_){}}
   }
-  var fs=DriveApp.getFoldersByName(folderName);
+  var fs=DriveApp.getFoldersByName(FOLDER_NAME);
   var latest=null;
   while(fs.hasNext()){
     var cur=fs.next();
     if(cur.isTrashed())continue;
     if(!latest||cur.getLastUpdated().getTime()>latest.getLastUpdated().getTime())latest=cur;
   }
-  if(!latest)latest=DriveApp.createFolder(folderName);
+  if(!latest){
+    if(!createIfMissing)return null;
+    latest=DriveApp.createFolder(FOLDER_NAME);
+  }
   if(props){try{props.setProperty(cKey,latest.getId());}catch(_){}}
   if(cache){try{cache.put(cKey,latest.getId(),21600);}catch(_){}}
   return latest;
 }
-function getPhotosFolder(parentFolder){
+function getPhotosFolder(parentFolder,createIfMissing){
+  if(!parentFolder)return null;
   var cache=getCache();
   var key='CIDAO_PHOTOS_FOLDER_'+parentFolder.getId();
+  var props=null;
+  try{props=PropertiesService.getScriptProperties();}catch(_){}
   var cfid=cacheGet(cache,key);
   if(cfid){
     try{
       var cf=DriveApp.getFolderById(cfid);
-      if(cf&&!cf.isTrashed())return cf;
+      if(cf&&!cf.isTrashed()&&cf.getName()==='fotos'&&hasParent(cf,parentFolder.getId()))return cf;
     }catch(_){}
+    if(cache){try{cache.remove(key);}catch(_){}}
   }
-  var props=null,fid=null;
-  try{props=PropertiesService.getScriptProperties();fid=props.getProperty(key);}catch(_){}
+  var fid=null;
+  if(props){try{fid=props.getProperty(key);}catch(_){}}
   if(fid){
     try{
       var f=DriveApp.getFolderById(fid);
-      if(f&&!f.isTrashed()){
+      if(f&&!f.isTrashed()&&f.getName()==='fotos'&&hasParent(f,parentFolder.getId())){
         if(cache){try{cache.put(key,f.getId(),21600);}catch(_){}}
         return f;
       }
     }catch(_){}
+    if(props){try{props.deleteProperty(key);}catch(_){}}
   }
   var fs=parentFolder.getFoldersByName('fotos');
   var pf=null;
   while(fs.hasNext()){
     var cur=fs.next();
-    if(!cur.isTrashed()){pf=cur;break;}
+    if(cur.isTrashed())continue;
+    if(!pf||cur.getLastUpdated().getTime()>pf.getLastUpdated().getTime())pf=cur;
   }
-  if(!pf)pf=parentFolder.createFolder('fotos');
+  if(!pf){
+    if(!createIfMissing)return null;
+    pf=parentFolder.createFolder('fotos');
+  }
   if(props){try{props.setProperty(key,pf.getId());}catch(_){}}
   if(cache){try{cache.put(key,pf.getId(),21600);}catch(_){}}
   return pf;
@@ -103,65 +155,71 @@ function getLatestFile(folder,fileName){
   }
   return {latest:latest,extras:extras};
 }
-function getMainFile(folder,fileName){
+function getMainFile(folder){
+  if(!folder)return {latest:null,extras:[]};
   var cache=getCache();
-  var key='CIDAO_FILE_ID_'+folder.getId()+'_'+fileName;
+  var key='CIDAO_FILE_ID_'+folder.getId()+'_'+FILE_NAME;
+  var props=null;
+  try{props=PropertiesService.getScriptProperties();}catch(_){}
   var cid=cacheGet(cache,key);
   if(cid){
     try{
       var cf=DriveApp.getFileById(cid);
-      if(cf&&!cf.isTrashed())return {latest:cf,extras:[]};
+      if(cf&&!cf.isTrashed()&&cf.getName()===FILE_NAME&&hasParent(cf,folder.getId()))return {latest:cf,extras:[]};
     }catch(_){}
+    if(cache){try{cache.remove(key);}catch(_){}}
   }
-  var props=null,id=null;
-  try{props=PropertiesService.getScriptProperties();id=props.getProperty(key);}catch(_){}
+  var id=null;
+  if(props){try{id=props.getProperty(key);}catch(_){}}
   if(id){
     try{
       var f=DriveApp.getFileById(id);
-      if(f&&!f.isTrashed()){
+      if(f&&!f.isTrashed()&&f.getName()===FILE_NAME&&hasParent(f,folder.getId())){
         if(cache){try{cache.put(key,f.getId(),21600);}catch(_){}}
         return {latest:f,extras:[]};
       }
     }catch(_){}
+    if(props){try{props.deleteProperty(key);}catch(_){}}
   }
-  var res=getLatestFile(folder,fileName);
+  var res=getLatestFile(folder,FILE_NAME);
   if(res.latest){
     if(props){try{props.setProperty(key,res.latest.getId());}catch(_){}}
     if(cache){try{cache.put(key,res.latest.getId(),21600);}catch(_){}}
   }
   return res;
 }
-function extractRevFast(raw){
-  var s=String(raw||'');
-  try{
-    var obj=JSON.parse(s);
-    if(obj&&typeof obj==='object'&&!Array.isArray(obj)){
-      var hasRev=(obj.rev!==undefined&&obj.rev!==null&&!(typeof obj.rev==='string'&&obj.rev.trim()===''));
-      var r=hasRev?obj.rev:(obj.meta&&obj.meta.rev);
-      var vn=(typeof r==='number'||(typeof r==='string'&&r.trim()!==''))?Number(r):NaN;
-      return isFinite(vn)&&vn>=0?Math.floor(vn):0;
-    }
-  }catch(_){}
+function extractRevFromObj(obj){
+  if(obj&&typeof obj==='object'&&!Array.isArray(obj)){
+    var hasRev=(obj.rev!==undefined&&obj.rev!==null&&!(typeof obj.rev==='string'&&obj.rev.trim()===''));
+    var r=hasRev?obj.rev:(obj.meta&&obj.meta.rev);
+    var vn=(typeof r==='number'||(typeof r==='string'&&r.trim()!==''))?Number(r):NaN;
+    return isFinite(vn)&&vn>=0?Math.floor(vn):0;
+  }
   return 0;
+}
+function putMetaCache(cache,folderId,rev,updatedAt){
+  if(!cache||!folderId)return;
+  try{cache.put('CIDAO_META_'+folderId,JSON.stringify({rev:rev,updatedAt:updatedAt}),300);}catch(_){}
 }
 function doPost(e){
   var lock=null,acquired=false;
   try{
+    if(!e||!e.postData||!e.postData.contents)return jsonOut({ok:false,error:'empty_body'});
+    if(e.postData.contents.length>MAX_BACKUP_BYTES+65536)return jsonOut({ok:false,error:'payload_too_large'});
+    var b=JSON.parse(e.postData.contents);
+    if(!b||typeof b!=='object'||Array.isArray(b))return jsonOut({ok:false,error:'invalid_payload'});
+    if(!isAuthorized(b.token))return jsonOut({ok:false,error:'unauthorized'});
+    if(b.action&&b.action!=='saveBackup'&&b.action!=='saveState'&&b.action!=='savePhoto'&&b.action!=='deletePhoto'&&b.action!=='deletePhotos')return jsonOut({ok:false,error:'unknown_action'});
     lock=LockService.getScriptLock();
     if(!lock.tryLock(15000))return jsonOut({ok:false,error:'busy'});
     acquired=true;
-    if(!e||!e.postData||!e.postData.contents)return jsonOut({ok:false,error:'empty_body'});
-    var b=JSON.parse(e.postData.contents);
-    if(!b||typeof b!=='object'||Array.isArray(b))return jsonOut({ok:false,error:'invalid_payload'});
-    if(b.action&&b.action!=='saveBackup'&&b.action!=='saveState'&&b.action!=='savePhoto'&&b.action!=='deletePhoto')return jsonOut({ok:false,error:'unknown_action'});
-    var folderName=String(b.folderName||'Lava_Rapido_Cidao_Backups').trim()||'Lava_Rapido_Cidao_Backups';
-    var fileName=String(b.fileName||'cidao_backup.json').trim()||'cidao_backup.json';
-    var folder=getBackupFolder(folderName);
+    var folder=getBackupFolder(true);
     var cache=getCache();
     if(b.action==='savePhoto'){
       var pid=safeId(b.id);
+      if(typeof b.dataUrl==='string'&&b.dataUrl.length>MAX_PHOTO_BYTES)return jsonOut({ok:false,error:'photo_too_large'});
       if(!pid||!isValidPhotoDataUrl(b.dataUrl))return jsonOut({ok:false,error:'invalid_photo'});
-      var pf=getPhotosFolder(folder);
+      var pf=getPhotosFolder(folder,true);
       var pName=pid+'.txt';
       var pr=getLatestFile(pf,pName);
       var savedId='';
@@ -175,49 +233,73 @@ function doPost(e){
       if(cache&&savedId){try{cache.put('CIDAO_PH_'+pf.getId()+'_'+pid,savedId,21600);}catch(_){}}
       return jsonOut({ok:true,id:pid});
     }
-    if(b.action==='deletePhoto'){
-      var dpid=safeId(b.id);
-      if(!dpid)return jsonOut({ok:false,error:'invalid_photo'});
-      var dpf=getPhotosFolder(folder);
-      var df=dpf.getFilesByName(dpid+'.txt');
-      while(df.hasNext()){try{df.next().setTrashed(true);}catch(_){}}
-      if(cache){try{cache.remove('CIDAO_PH_'+dpf.getId()+'_'+dpid);}catch(_){}}
-      return jsonOut({ok:true,id:dpid});
+    if(b.action==='deletePhoto'||b.action==='deletePhotos'){
+      var rawIds=b.action==='deletePhotos'?(Array.isArray(b.ids)?b.ids:[]):[b.id];
+      var dpf=getPhotosFolder(folder,false);
+      var deleted=[];
+      for(var k=0;k<rawIds.length;k++){
+        var dpid=safeId(rawIds[k]);
+        if(!dpid)continue;
+        if(dpf){
+          var df=dpf.getFilesByName(dpid+'.txt');
+          while(df.hasNext()){var f=df.next();try{if(!f.isTrashed())f.setTrashed(true);}catch(_){}}
+          if(cache){try{cache.remove('CIDAO_PH_'+dpf.getId()+'_'+dpid);}catch(_){}}
+        }
+        deleted.push(dpid);
+      }
+      if(b.action==='deletePhoto'&&!deleted.length)return jsonOut({ok:false,error:'invalid_photo'});
+      return jsonOut({ok:true,deleted:deleted});
     }
-    var rawPayload='';
+    var rawPayload='',parsedPayload=null;
     if(typeof b.payload==='string'&&b.payload.trim()){
+      if(b.payload.length>MAX_BACKUP_BYTES)return jsonOut({ok:false,error:'payload_too_large'});
       try{
-        var parsed=JSON.parse(b.payload);
-        if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return jsonOut({ok:false,error:'invalid_payload'});
+        parsedPayload=JSON.parse(b.payload);
+        if(!parsedPayload||typeof parsedPayload!=='object'||Array.isArray(parsedPayload))return jsonOut({ok:false,error:'invalid_payload'});
       }catch(_){
         return jsonOut({ok:false,error:'invalid_payload'});
       }
       rawPayload=b.payload;
     }else if(b.backup&&typeof b.backup==='object'&&!Array.isArray(b.backup)){
+      parsedPayload=b.backup;
       rawPayload=JSON.stringify(b.backup);
+      if(rawPayload.length>MAX_BACKUP_BYTES)return jsonOut({ok:false,error:'payload_too_large'});
     }else{
       return jsonOut({ok:false,error:'invalid_payload'});
     }
-    var res=getMainFile(folder,fileName);
-    if(res.latest&&b.baseRev!==undefined&&b.baseRev!==null&&b.force!==true){
+    var incomingRev=extractRevFromObj(parsedPayload);
+    var res=getMainFile(folder);
+    if(res.latest&&b.force!==true){
       var curRaw=res.latest.getBlob().getDataAsString();
-      var cloudRev=extractRevFast(curRaw);
+      var curParsed;
+      try{curParsed=JSON.parse(curRaw);}catch(_){return jsonOut({ok:false,error:'corrupted_backup'});}
+      if(!curParsed||typeof curParsed!=='object'||Array.isArray(curParsed))return jsonOut({ok:false,error:'corrupted_backup'});
+      var cloudRev=extractRevFromObj(curParsed);
+      if(incomingRev>0&&cloudRev===incomingRev){
+        putMetaCache(cache,folder.getId(),cloudRev,res.latest.getLastUpdated().toISOString());
+        return jsonOut({ok:true,rev:cloudRev,deduped:true,mode:b.action||'legacy'});
+      }
+      if(b.baseRev===undefined||b.baseRev===null){
+        return jsonOut({ok:false,error:'conflict',cloudRev:cloudRev});
+      }
       var validType=(typeof b.baseRev==='number')||(typeof b.baseRev==='string'&&b.baseRev.trim()!=='');
       var baseRevNum=validType?Number(b.baseRev):NaN;
-      if(!isFinite(baseRevNum)||Math.floor(baseRevNum)!==baseRevNum||baseRevNum<0||cloudRev>baseRevNum){
+      if(!isFinite(baseRevNum)||Math.floor(baseRevNum)!==baseRevNum||baseRevNum<0||cloudRev!==baseRevNum){
         return jsonOut({ok:false,error:'conflict',cloudRev:cloudRev});
       }
     }
+    var updatedIso=new Date().toISOString();
     if(res.latest){
       res.latest.setContent(rawPayload);
       for(var i=0;i<res.extras.length;i++){try{res.extras[i].setTrashed(true);}catch(_){}}
     }else{
-      var created=folder.createFile(fileName,rawPayload,MimeType.PLAIN_TEXT);
-      var mKey='CIDAO_FILE_ID_'+folder.getId()+'_'+fileName;
+      var created=folder.createFile(FILE_NAME,rawPayload,MimeType.PLAIN_TEXT);
+      var mKey='CIDAO_FILE_ID_'+folder.getId()+'_'+FILE_NAME;
       try{PropertiesService.getScriptProperties().setProperty(mKey,created.getId());}catch(_){}
       if(cache){try{cache.put(mKey,created.getId(),21600);}catch(_){}}
     }
-    return jsonOut({ok:true,rev:extractRevFast(rawPayload),mode:b.action||'legacy'});
+    putMetaCache(cache,folder.getId(),incomingRev,updatedIso);
+    return jsonOut({ok:true,rev:incomingRev,mode:b.action||'legacy'});
   }catch(err){
     return jsonOut({ok:false,error:String(err&&err.message||err)});
   }finally{
@@ -227,19 +309,33 @@ function doPost(e){
 function doGet(e){
   try{
     var p=(e&&e.parameter)||{};
-    var folderName=String(p.folderName||'Lava_Rapido_Cidao_Backups').trim()||'Lava_Rapido_Cidao_Backups';
-    var fileName=String(p.fileName||'cidao_backup.json').trim()||'cidao_backup.json';
-    var folder=getBackupFolder(folderName);
+    if(!isAuthorized(p.token))return jsonOut({ok:false,error:'unauthorized'});
+    var folder=getBackupFolder(false);
+    if(!folder)return jsonOut({ok:false,error:'folder_not_found'});
     var cache=getCache();
+    if(p.meta==='1'){
+      var mCached=cacheGet(cache,'CIDAO_META_'+folder.getId());
+      if(mCached){
+        try{
+          var mo=JSON.parse(mCached);
+          if(mo&&typeof mo.rev==='number')return jsonOut({ok:true,rev:mo.rev,updatedAt:mo.updatedAt||''});
+        }catch(_){}
+      }
+    }
     if(p.photoId){
       var pid=safeId(p.photoId);
       if(!pid)return jsonOut({ok:false,error:'invalid_photo'});
-      var pf=getPhotosFolder(folder);
+      var pf=getPhotosFolder(folder,false);
+      if(!pf)return jsonOut({ok:false,error:'photo_not_found'});
       var phKey='CIDAO_PH_'+pf.getId()+'_'+pid;
       var pFile=null;
       var cpid=cacheGet(cache,phKey);
       if(cpid){
-        try{var cf=DriveApp.getFileById(cpid);if(cf&&!cf.isTrashed())pFile=cf;}catch(_){}
+        try{
+          var cf=DriveApp.getFileById(cpid);
+          if(cf&&!cf.isTrashed()&&cf.getName()===(pid+'.txt')&&hasParent(cf,pf.getId()))pFile=cf;
+          else if(cache){try{cache.remove(phKey);}catch(_){}}
+        }catch(_){if(cache){try{cache.remove(phKey);}catch(_){}}}
       }
       if(!pFile){
         var pr=getLatestFile(pf,pid+'.txt');
@@ -252,7 +348,8 @@ function doGet(e){
       return jsonOut({ok:true,id:pid,dataUrl:pData});
     }
     if(p.listPhotos==='1'){
-      var lpf=getPhotosFolder(folder);
+      var lpf=getPhotosFolder(folder,false);
+      if(!lpf)return jsonOut({ok:true,ids:[]});
       var lf=lpf.getFiles();
       var seen=Object.create(null),ids=[];
       while(lf.hasNext()){
@@ -266,16 +363,18 @@ function doGet(e){
       }
       return jsonOut({ok:true,ids:ids});
     }
-    var res=getMainFile(folder,fileName);
+    var res=getMainFile(folder);
     if(!res.latest)return jsonOut({ok:false,error:'file_not_found'});
     var raw=res.latest.getBlob().getDataAsString();
     var parsedRaw;
     try{parsedRaw=JSON.parse(raw);}catch(_){return jsonOut({ok:false,error:'corrupted_backup'});}
     if(!parsedRaw||typeof parsedRaw!=='object'||Array.isArray(parsedRaw))return jsonOut({ok:false,error:'corrupted_backup'});
+    var fRev=extractRevFromObj(parsedRaw),fUpd=res.latest.getLastUpdated().toISOString();
+    putMetaCache(cache,folder.getId(),fRev,fUpd);
     if(p.meta==='1'){
-      return jsonOut({ok:true,rev:extractRevFast(raw),updatedAt:res.latest.getLastUpdated().toISOString()});
+      return jsonOut({ok:true,rev:fRev,updatedAt:fUpd});
     }
-    return ContentService.createTextOutput('{"ok":true,"backup":'+raw+'}').setMimeType(ContentService.MimeType.JSON);
+    return jsonOut({ok:true,backup:parsedRaw});
   }catch(err){
     return jsonOut({ok:false,error:String(err&&err.message||err)});
   }
