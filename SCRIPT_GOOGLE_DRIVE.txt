@@ -136,7 +136,8 @@ function extractRevFast(raw){
   try{
     var obj=JSON.parse(s);
     if(obj&&typeof obj==='object'&&!Array.isArray(obj)){
-      var r=(obj.rev!==undefined&&obj.rev!==null)?obj.rev:(obj.meta&&obj.meta.rev);
+      var hasRev=(obj.rev!==undefined&&obj.rev!==null&&!(typeof obj.rev==='string'&&obj.rev.trim()===''));
+      var r=hasRev?obj.rev:(obj.meta&&obj.meta.rev);
       var vn=(typeof r==='number'||(typeof r==='string'&&r.trim()!==''))?Number(r):NaN;
       return isFinite(vn)&&vn>=0?Math.floor(vn):0;
     }
@@ -144,9 +145,11 @@ function extractRevFast(raw){
   return 0;
 }
 function doPost(e){
-  var lock=LockService.getScriptLock();
-  if(!lock.tryLock(15000))return jsonOut({ok:false,error:'busy'});
+  var lock=null,acquired=false;
   try{
+    lock=LockService.getScriptLock();
+    if(!lock.tryLock(15000))return jsonOut({ok:false,error:'busy'});
+    acquired=true;
     if(!e||!e.postData||!e.postData.contents)return jsonOut({ok:false,error:'empty_body'});
     var b=JSON.parse(e.postData.contents);
     if(!b||typeof b!=='object'||Array.isArray(b))return jsonOut({ok:false,error:'invalid_payload'});
@@ -218,7 +221,7 @@ function doPost(e){
   }catch(err){
     return jsonOut({ok:false,error:String(err&&err.message||err)});
   }finally{
-    try{lock.releaseLock();}catch(_){}
+    if(acquired&&lock){try{lock.releaseLock();}catch(_){}}
   }
 }
 function doGet(e){

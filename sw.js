@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cidao-pwa-v168';
+const CACHE_NAME = 'cidao-pwa-v172';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -42,7 +42,7 @@ self.addEventListener('fetch', e => {
 
   if (isAppShellRequest(e.request, url)) {
     e.respondWith(
-      fetchWithTimeout(e.request, 6000)
+      fetchWithTimeout(e.request, 2500)
         .then(r => {
           if (!r || r.status >= 500) {
             return caches.match('./index.html')
@@ -91,4 +91,8 @@ self.addEventListener('fetch', e => {
       return fetchAndCache();
     })
   );
+});
+
+self.addEventListener('message', e => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
